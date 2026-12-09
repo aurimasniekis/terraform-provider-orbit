@@ -1,0 +1,282 @@
+package provider
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"reflect"
+	"regexp"
+	"slices"
+	"strings"
+	"unicode/utf16"
+
+	"github.com/hashicorp/terraform-plugin-framework-validators/datasourcevalidator"
+	"github.com/hashicorp/terraform-plugin-framework/attr"
+	"github.com/hashicorp/terraform-plugin-framework/datasource"
+	"github.com/hashicorp/terraform-plugin-framework/diag"
+	"github.com/hashicorp/terraform-plugin-framework/path"
+	"github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/types"
+
+	"github.com/aurimasniekis/terraform-provider-orbit/internal/client"
+)
+
+// withClient provides Configure for resources.
+type withClient struct {
+	c *client.Client
+}
+
+func (w *withClient) Configure(_ context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse) {
+	if req.ProviderData == nil {
+		return
+	}
+	c, ok := req.ProviderData.(*client.Client)
+	if !ok {
+		resp.Diagnostics.AddError("Unexpected provider data", fmt.Sprintf("%T", req.ProviderData))
+		return
+	}
+	w.c = c
+}
+
+// withDSClient provides Configure for data sources.
+type withDSClient struct {
+	c *client.Client
+}
+
+func (w *withDSClient) Configure(_ context.Context, req datasource.ConfigureRequest, resp *datasource.ConfigureResponse) {
+	if req.ProviderData == nil {
+		return
+	}
+	c, ok := req.ProviderData.(*client.Client)
+	if !ok {
+		resp.Diagnostics.AddError("Unexpected provider data", fmt.Sprintf("%T", req.ProviderData))
+		return
+	}
+	w.c = c
+}
+
+// Shared vocabularies and grammars (mirroring the server's validation so
+// mistakes fail at plan time).
+var (
+	// colors are Orbit's colour token names.
+	colors      = []string{"neutral", "primary", "time", "location", "urgent", "mcp"}
+	labelKeyRE  = regexp.MustCompile(`^[a-z][a-z0-9_]{0,31}$`)
+	iconRE      = regexp.MustCompile(`^[a-z0-9-]{0,64}$`)
+	slugRE      = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,63}$`)
+	handleRE    = regexp.MustCompile(`^[a-z0-9_](?:[a-z0-9_.-]{0,46}[a-z0-9_])?$`)
+	groupByRE   = regexp.MustCompile(`^(|status|source|due|labels\.[a-z][a-z0-9_]{0,31})$`)
+	sortRE      = regexp.MustCompile(`^(|(created_at|updated_at|due_at|start_at|title|sort_key|labels\.[a-z][a-z0-9_]{0,31}):(asc|desc))$`)
+	fieldNameRE = regexp.MustCompile(`^[a-z_]{1,32}(\.[a-z][a-z0-9_]{0,31})?$`)
+	headerRE    = regexp.MustCompile(`^[A-Za-z0-9-]{1,64}$`)
+	trimmedRE   = regexp.MustCompile(`^\S(.*\S)?$`)
+	// regexpTrimmedOrEmpty allows multi-line text without surrounding whitespace.
+	regexpTrimmedOrEmpty = regexp.MustCompile(`(?s)^(|\S(.*\S)?)$`)
+)
+
+func idAttr() schema.StringAttribute {
+	return schema.StringAttribute{Computed: true, MarkdownDescription: "Object identifier.",
+		PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()}}
+}
+
+func revisionAttr() schema.Int64Attribute {
+	return schema.Int64Attribute{Computed: true,
+		MarkdownDescription: "Server revision. Updates and deletes send it as `If-Match`. When the object changed after the last refresh, " +
+			"the provider re-reads it once, applies the configuration over the change and warns."}
+}
+
+// optString maps "" to null.
+func optString(s string) types.String {
+	if s == "" {
+		return types.StringNull()
+	}
+	return types.StringValue(s)
+}
+
+func setOf(xs []string) types.Set {
+	elems := make([]attr.Value, len(xs))
+	for i, x := range xs {
+		elems[i] = types.StringValue(x)
+	}
+	return types.SetValueMust(types.StringType, elems)
+}
+
+func listOf(xs []string) types.List {
+	elems := make([]attr.Value, len(xs))
+	for i, x := range xs {
+		elems[i] = types.StringValue(x)
+	}
+	return types.ListValueMust(types.StringType, elems)
+}
+
+// stringsOf reads a list or set of strings (null and unknown give an empty
+// slice).
+func stringsOf(ctx context.Context, v interface {
+	IsNull() bool
+	IsUnknown() bool
+	ElementsAs(context.Context, any, bool) diag.Diagnostics
+}, diags *diag.Diagnostics) []string {
+	out := []string{}
+	if v.IsNull() || v.IsUnknown() {
+		return out
+	}
+	diags.Append(v.ElementsAs(ctx, &out, false)...)
+	return out
+}
+
+func sortedStrings(xs []string) []string {
+	out := slices.Clone(xs)
+	if out == nil {
+		out = []string{}
+	}
+	slices.Sort(out)
+	return out
+}
+
+// isID reports whether s looks like an Orbit id with the given prefix.
+func isID(s, prefix string) bool { return strings.HasPrefix(s, prefix+"_") }
+
+// jsonEqual reports whether two JSON documents are semantically equal.
+func jsonEqual(a, b string) bool {
+	var x, y any
+	if json.Unmarshal([]byte(a), &x) != nil || json.Unmarshal([]byte(b), &y) != nil {
+		return false
+	}
+	return reflect.DeepEqual(x, y)
+}
+
+// keepJSON returns the prior JSON text when it means the same as the
+// server's object, so formatting and key order never show as drift.
+func keepJSON(prior types.String, server map[string]any) types.String {
+	if server == nil {
+		server = map[string]any{}
+	}
+	b, _ := json.Marshal(server)
+	if !prior.IsNull() && !prior.IsUnknown() && jsonEqual(prior.ValueString(), string(b)) {
+		return prior
+	}
+	return types.StringValue(string(b))
+}
+
+// titleCase mirrors the server's default display name for a label key.
+func titleCase(key string) string {
+	parts := strings.FieldsFunc(key, func(r rune) bool { return r == '_' })
+	for i, p := range parts {
+		parts[i] = strings.ToUpper(p[:1]) + p[1:]
+	}
+	return strings.Join(parts, " ")
+}
+
+// writeWithRetry runs write with the revision Terraform last read. When the
+// server answers 412 (the object changed after the refresh), it re-reads the
+// current revision once and retries, warning that the configuration was
+// applied over that change. A second 412 is returned as an error.
+func writeWithRetry(ctx context.Context, diags *diag.Diagnostics, what string, rev int64,
+	reread func(context.Context) (int64, error), write func(context.Context, int64) error) error {
+	err := write(ctx, rev)
+	if !client.IsPreconditionFailed(err) {
+		return err
+	}
+	cur, rerr := reread(ctx)
+	if rerr != nil {
+		return rerr
+	}
+	diags.AddWarning("The "+what+" changed during apply",
+		fmt.Sprintf("The %s changed after Terraform last read it (revision %d, now %d). Terraform re-read it and applied the configuration "+
+			"over that change. Review the object if someone else is editing it.", what, rev, cur))
+	return write(ctx, cur)
+}
+
+// validateFilter checks a filter expression with the server at plan time
+// (POST /filters/validate). The server's message and position become an
+// attribute error. When the check itself cannot run (provider not yet
+// configured, missing permission, network), it is skipped with a warning
+// where useful: the server validates again on apply.
+func validateFilter(ctx context.Context, c *client.Client, diags *diag.Diagnostics, at path.Path, v types.String) {
+	if c == nil || v.IsNull() || v.IsUnknown() || strings.TrimSpace(v.ValueString()) == "" {
+		return
+	}
+	var out client.ValidateFilterResult
+	if err := c.Call(ctx, client.OpValidateFilter, client.ValidateFilterInput{Filter: v.ValueString()}, &out, 0); err != nil {
+		diags.AddAttributeWarning(at, "Filter not checked at plan time",
+			"The server could not check the filter now ("+err.Error()+"). It is validated again when applied.")
+		return
+	}
+	if out.OK {
+		return
+	}
+	pos := -1
+	if out.Position != nil {
+		pos = *out.Position
+	}
+	diags.AddAttributeError(at, "Invalid filter expression", filterMessage(v.ValueString(), out.Message, pos))
+}
+
+// filterMessage formats a filter error with the offending line and a caret
+// under the reported position (UTF-16 code units, as the server counts).
+func filterMessage(filter, msg string, pos int) string {
+	if pos < 0 {
+		return msg
+	}
+	var b strings.Builder
+	fmt.Fprintf(&b, "%s (at position %d)", msg, pos)
+	runes := []rune(filter)
+	idx, units := len(runes), 0
+	for i, r := range runes {
+		if units >= pos {
+			idx = i
+			break
+		}
+		units += len(utf16.Encode([]rune{r}))
+	}
+	lineStart := idx
+	for lineStart > 0 && runes[lineStart-1] != '\n' {
+		lineStart--
+	}
+	lineEnd := idx
+	for lineEnd < len(runes) && runes[lineEnd] != '\n' {
+		lineEnd++
+	}
+	fmt.Fprintf(&b, "\n\n  %s\n  %s^", string(runes[lineStart:lineEnd]), strings.Repeat(" ", idx-lineStart))
+	return b.String()
+}
+
+// diagnostics is a short alias used in helper signatures.
+type diagnostics = diag.Diagnostics
+
+func exactlyOne(attrs ...string) datasource.ConfigValidator {
+	exprs := make([]path.Expression, len(attrs))
+	for i, a := range attrs {
+		exprs[i] = path.MatchRoot(a)
+	}
+	return datasourcevalidator.ExactlyOneOf(exprs...)
+}
+
+// defaultFrom plans the server's default for an optional string derived from
+// another attribute (a label key's name from its key, a persona's display
+// name from its handle), so the plan shows the final value instead of
+// "known after apply".
+type defaultFrom struct {
+	attr  string
+	valid func(string) bool
+	fn    func(string) string
+	desc  string
+}
+
+func (m defaultFrom) Description(context.Context) string             { return m.desc }
+func (m defaultFrom) MarkdownDescription(ctx context.Context) string { return m.desc }
+
+func (m defaultFrom) PlanModifyString(ctx context.Context, req planmodifier.StringRequest, resp *planmodifier.StringResponse) {
+	if !req.ConfigValue.IsNull() || req.Plan.Raw.IsNull() {
+		return
+	}
+	var src types.String
+	resp.Diagnostics.Append(req.Plan.GetAttribute(ctx, path.Root(m.attr), &src)...)
+	if src.IsUnknown() || src.IsNull() || !m.valid(src.ValueString()) {
+		resp.PlanValue = types.StringUnknown()
+		return
+	}
+	resp.PlanValue = types.StringValue(m.fn(src.ValueString()))
+}

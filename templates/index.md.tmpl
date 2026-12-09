@@ -1,0 +1,88 @@
+---
+page_title: "Orbit Provider"
+description: |-
+  Manage Orbit's label keys, saved views, webhook personas (bots), API tokens and Pulse rules.
+---
+
+# Orbit Provider
+
+[Orbit](https://github.com/aurimasniekis/go-orbit) is a personal life-capture app (tasks, reminders, groceries, travel,
+notes, ideas). This provider manages its configuration through the API (`/api/v1`): the custom fields (label keys),
+saved views, webhook personas, API tokens and Pulse rules. It never changes items, which are day-to-day records.
+
+## Requirements
+
+- An Orbit server. The provider is tested against the server built from the same release line.
+- Terraform 1.0 or later. The write-only `headers_wo` argument of `orbit_person` needs Terraform 1.11 or later.
+
+## Authentication
+
+Create an API token in the app (**Settings → API tokens**) or with the CLI, and give it only the permissions you need:
+
+| Resources | Permissions |
+|---|---|
+| `orbit_label_key`, `orbit_view` and their data sources, `orbit_person` / `orbit_people` / `orbit_items` data sources | `items.read`, `items.write` |
+| `orbit_person`, `orbit_pulse_rule` | `automations.manage` (and `items.read` for plan-time filter checks) |
+| `orbit_api_token` | `tokens.manage` (and, for `root = true`, a root token) |
+| `orbit_integrations_status` | `settings.read` |
+
+```shell
+orbit admin token create --username you --name terraform --grants items.read,items.write,automations.manage
+export ORBIT_URL=https://orbit.example.com
+export ORBIT_TOKEN=orb_...
+```
+
+Changes made with a token are recorded in Orbit's audit log under the token's name. The provider sends a
+`User-Agent: terraform-provider-orbit/<version>` header and nothing else that identifies you. The token is never logged:
+the debug log (`TF_LOG_PROVIDER=DEBUG`) shows only the method, path, query parameter names, header names, status,
+latency and request id of each call, never header values, query values or bodies.
+
+{{ tffile "examples/provider/provider.tf" }}
+
+{{ .SchemaMarkdown | trimspace }}
+
+## Behaviour
+
+- **Drift.** Every plan refreshes objects from the API. A change made in the app (for example a renamed label key or a
+  disabled bot) shows up as a difference, and the next apply sets the object back to the configuration. An object
+  deleted in the app is planned for re-creation.
+- **Concurrency.** Updates and deletes send `If-Match` with the revision Terraform last read. If the object changed
+  between the refresh and the apply, Orbit answers 412: the provider re-reads it once, applies the configuration over
+  that change and warns. A second 412 is an error.
+- **Plan-time checks.** View filters, bot `when` filters and Pulse rule expressions are compiled by the server during
+  `terraform plan` (`POST /filters/validate`, and a dry run for rules that writes nothing). Errors name the attribute,
+  quote the server's message and point at the position.
+- **Import.** Every resource can be imported by id; label keys also by key, views by slug, bots by handle and Pulse rules
+  by a unique name. The built-in views (`inbox`, `today`, `upcoming`, `anytime`) can only be adopted this way.
+
+## Secrets in state
+
+Terraform's `sensitive` flag hides a value in output but does not keep it out of state. This provider therefore:
+
+- sends `orbit_person.headers_wo` as a **write-only** argument: header values are never stored in plan or state. Bump
+  `headers_wo_version` to send new values;
+- stores a bot's signing secret (`orbit_person.secret`) and a new token's value (`orbit_api_token.token`) in state,
+  because Orbit returns them only once. Use an encrypted remote backend with restricted access;
+- never returns secret values from data sources.
+
+## What Terraform manages
+
+| Orbit object | Terraform | Notes |
+|---|---|---|
+| Label keys (custom fields) | `orbit_label_key` + data sources | Keys created automatically by items can be imported. |
+| Saved views | `orbit_view` + data sources | Built-in views can be adopted, not created or deleted. |
+| Webhook personas (bots) | `orbit_person` + data sources | Human people come with users. |
+| API tokens | `orbit_api_token` | Tokens are immutable; changes replace them. |
+| Pulse rules | `orbit_pulse_rule` | |
+| Items | `orbit_items` data source only | Day-to-day records, not configuration. |
+| Integrations | `orbit_integrations_status` data source | For `check` blocks. |
+
+Deliberately **not** managed: items, attachments, reminders and notifications (personal records); webhook deliveries
+and the Pulse event log (history); users, sessions, second factors and single sign-on links (personal security state);
+Telegram links and web push subscriptions (made on the device); deployment settings (`orbit.yaml` and `ORBIT_*`
+variables at startup).
+
+## State upgrades
+
+All schemas are at version 0. When a schema changes incompatibly, the provider will ship a state upgrader for the old
+version, and the change log will name it.

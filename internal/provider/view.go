@@ -49,6 +49,7 @@ type viewModel struct {
 	Options       types.String `tfsdk:"options"`
 	Position      types.Int64  `tfsdk:"position"`
 	SharedWith    types.Set    `tfsdk:"shared_with"`
+	FolderID      types.String `tfsdk:"folder_id"`
 	System        types.Bool   `tfsdk:"system"`
 	OwnerID       types.String `tfsdk:"owner_id"`
 	Revision      types.Int64  `tfsdk:"revision"`
@@ -56,7 +57,7 @@ type viewModel struct {
 
 var viewFields = map[string]string{"slug": "slug", "name": "name", "icon": "icon", "description": "description", "filter": "filter",
 	"layout": "layout", "group_by": "group_by", "sort": "sort_by", "visible_fields": "visible_fields", "options": "options",
-	"position": "position", "shared_with": "shared_with"}
+	"position": "position", "shared_with": "shared_with", "folder_id": "folder_id"}
 
 type viewResource struct{ withClient }
 
@@ -152,6 +153,14 @@ func (r *viewResource) Schema(_ context.Context, _ resource.SchemaRequest, resp 
 				Default:             setdefault.StaticValue(types.SetValueMust(types.StringType, []attr.Value{})),
 				Validators:          []validator.Set{setvalidator.SizeAtMost(50)},
 				MarkdownDescription: "User ids (`usr_…`) that can see this view. Must be empty for built-in views, which everyone sees."},
+			"folder_id": schema.StringAttribute{Optional: true, Computed: true,
+				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
+				Validators:    []validator.String{stringvalidator.Any(stringvalidator.OneOf(""), stringvalidator.RegexMatches(folderIDRE, "must be a view folder id (vfd_…) or empty"))},
+				MarkdownDescription: "The folder (`orbit_view_folder.id`) the view is filed in. Leave out to leave the placement unmanaged: the view " +
+					"stays wherever it is (a new view goes to the top level) and moves made in the app are never reverted. Set it to move the view " +
+					"into a folder (last there, unless `position` is set), or to `\"\"` to move it to the top level. Moving your view into a shared " +
+					"folder shares it with that folder's people; moving it out stops that. On a view shared with you it files the view for you only. " +
+					"Built-in views cannot be put in folders."},
 			"system": schema.BoolAttribute{Computed: true,
 				PlanModifiers:       []planmodifier.Bool{boolplanmodifier.UseStateForUnknown()},
 				MarkdownDescription: "Whether this is a built-in view (adopted by import)."},
@@ -189,6 +198,21 @@ func (r *viewResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRe
 			return
 		}
 	}
+	if !req.State.Raw.IsNull() {
+		// A view moved to another folder without a configured position goes last there.
+		var state viewModel
+		var cfgFolder types.String
+		var cfgPosition types.Int64
+		resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
+		resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("folder_id"), &cfgFolder)...)
+		resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("position"), &cfgPosition)...)
+		if resp.Diagnostics.HasError() {
+			return
+		}
+		if !cfgFolder.IsNull() && !cfgFolder.IsUnknown() && cfgFolder.ValueString() != state.FolderID.ValueString() && cfgPosition.IsNull() {
+			resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root("position"), types.Int64Unknown())...)
+		}
+	}
 	validateFilter(ctx, r.c, &resp.Diagnostics, path.Root("filter"), plan.Filter)
 }
 
@@ -215,11 +239,17 @@ func slugify(name string) string {
 	return out
 }
 
-func (m *viewModel) input(ctx context.Context, diags *diagnostics) client.ViewInput {
+// input builds the request. folder is the configured folder_id: nil (null or
+// unknown in the configuration) leaves the placement alone.
+func (m *viewModel) input(ctx context.Context, diags *diagnostics, folder types.String) client.ViewInput {
 	in := client.ViewInput{Name: m.Name.ValueString(), Icon: m.Icon.ValueString(), Description: m.Description.ValueString(),
 		Filter: m.Filter.ValueString(), Layout: m.Layout.ValueString(), GroupBy: m.GroupBy.ValueString(), Sort: m.SortBy.ValueString(),
 		VisibleFields: stringsOf(ctx, m.VisibleFields, diags), SharedWith: sortedStrings(stringsOf(ctx, m.SharedWith, diags)),
 		Options: map[string]any{}}
+	if !folder.IsNull() && !folder.IsUnknown() {
+		f := folder.ValueString()
+		in.FolderID = &f
+	}
 	if !m.Slug.IsUnknown() {
 		in.Slug = m.Slug.ValueString()
 	}
@@ -253,6 +283,14 @@ func (m *viewModel) from(v *client.View) {
 	m.Options = keepJSON(m.Options, v.Options)
 	m.Position = types.Int64Value(v.Position)
 	m.SharedWith = setOf(sortedStrings(v.SharedWith))
+	// A view at the top level has no folder (null); keep a configured "" as it is.
+	switch {
+	case v.FolderID != nil:
+		m.FolderID = types.StringValue(*v.FolderID)
+	case !m.FolderID.IsNull() && !m.FolderID.IsUnknown() && m.FolderID.ValueString() == "":
+	default:
+		m.FolderID = types.StringNull()
+	}
 	m.System = types.BoolValue(v.System)
 	owner := ""
 	if v.OwnerID != nil {
@@ -268,7 +306,9 @@ func (r *viewResource) Create(ctx context.Context, req resource.CreateRequest, r
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	in := m.input(ctx, &resp.Diagnostics)
+	var folder types.String
+	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("folder_id"), &folder)...)
+	in := m.input(ctx, &resp.Diagnostics, folder)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -317,7 +357,9 @@ func (r *viewResource) Update(ctx context.Context, req resource.UpdateRequest, r
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	in := plan.input(ctx, &resp.Diagnostics)
+	var folder types.String
+	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("folder_id"), &folder)...)
+	in := plan.input(ctx, &resp.Diagnostics, folder)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -382,6 +424,7 @@ type viewDS struct {
 	Options       string   `tfsdk:"options"`
 	Position      int64    `tfsdk:"position"`
 	SharedWith    []string `tfsdk:"shared_with"`
+	FolderID      string   `tfsdk:"folder_id"`
 	System        bool     `tfsdk:"system"`
 	OwnerID       string   `tfsdk:"owner_id"`
 	ItemCount     int64    `tfsdk:"item_count"`
@@ -401,7 +444,11 @@ func viewDSOf(v *client.View) viewDS {
 	if fields == nil {
 		fields = []string{}
 	}
-	return viewDS{ID: v.ID, Slug: v.Slug, Name: v.Name, Icon: v.Icon, Description: v.Description, Filter: v.Filter, Layout: v.Layout,
+	folder := ""
+	if v.FolderID != nil {
+		folder = *v.FolderID
+	}
+	return viewDS{FolderID: folder, ID: v.ID, Slug: v.Slug, Name: v.Name, Icon: v.Icon, Description: v.Description, Filter: v.Filter, Layout: v.Layout,
 		GroupBy: v.GroupBy, SortBy: v.Sort, VisibleFields: fields, Options: string(b), Position: v.Position,
 		SharedWith: sortedStrings(v.SharedWith), System: v.System, OwnerID: owner, ItemCount: v.ItemCount}
 }
@@ -421,6 +468,7 @@ func viewDSAttrs(lookup bool) map[string]dschema.Attribute {
 		"options":        dschema.StringAttribute{Computed: true, MarkdownDescription: "Layout options as a JSON object; read it with `jsondecode`."},
 		"position":       dschema.Int64Attribute{Computed: true, MarkdownDescription: "Order in the sidebar."},
 		"shared_with":    dschema.SetAttribute{Computed: true, ElementType: types.StringType, MarkdownDescription: "User ids the view is shared with."},
+		"folder_id":      dschema.StringAttribute{Computed: true, MarkdownDescription: "The view folder (`vfd_…`) the view is filed in for the token's user; empty at the top level and for built-in views."},
 		"system":         dschema.BoolAttribute{Computed: true, MarkdownDescription: "Whether it is a built-in view."},
 		"owner_id":       dschema.StringAttribute{Computed: true, MarkdownDescription: "Creator; empty for built-in views."},
 		"item_count":     dschema.Int64Attribute{Computed: true, MarkdownDescription: "Matching items the token's user can see."},

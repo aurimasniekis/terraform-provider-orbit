@@ -52,9 +52,10 @@ Create an API token in the app (**Settings → API tokens**) or with the CLI, an
 
 | Resources | Permissions |
 |---|---|
-| `orbit_label_key`, `orbit_view` and their data sources, `orbit_person` / `orbit_people` / `orbit_items` data sources | `items.read`, `items.write` |
+| `orbit_label_key`, `orbit_view`, `orbit_view_folder` and their data sources, `orbit_person` / `orbit_people` / `orbit_items` data sources | `items.read`, `items.write` |
 | `orbit_person`, `orbit_pulse_rule` | `automations.manage` (and `items.read` for plan-time filter checks) |
 | `orbit_api_token` | `tokens.manage` (and, for `root = true`, a root token) |
+| `orbit_oauth_client` | `users.manage` |
 | `orbit_integrations_status` | `settings.read` |
 
 ```shell
@@ -114,8 +115,10 @@ Terraform's `sensitive` flag hides a value in output but does not keep it out of
 |---|---|---|
 | Label keys (custom fields) | `orbit_label_key` + data sources | Keys created automatically by items can be imported. |
 | Saved views | `orbit_view` + data sources | Built-in views can be adopted, not created or deleted. |
+| View folders | `orbit_view_folder` + data sources | Shareable (read-only); `orbit_view.folder_id` files a view. |
 | Webhook personas (bots) | `orbit_person` + data sources | Human people come with users. |
 | API tokens | `orbit_api_token` | Tokens are immutable; changes replace them. |
+| OAuth clients | `orbit_oauth_client` | Static clients only; the secret is returned once. |
 | Pulse rules | `orbit_pulse_rule` | |
 | Items | `orbit_items` data source only | Day-to-day records, not configuration. |
 | Integrations | `orbit_integrations_status` data source | For `check` blocks. |

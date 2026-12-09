@@ -60,6 +60,14 @@ resource "orbit_view" "house_jobs" {
   sort_by        = "due_at:asc"
   visible_fields = ["due_at", "tags"]
   options        = jsonencode({ show_done = false })
+  folder_id      = orbit_view_folder.house.id
+}
+
+# ---------- View folder ----------
+
+resource "orbit_view_folder" "house" {
+  name = "House"
+  icon = "home"
 }
 
 # ---------- Webhook bot ----------

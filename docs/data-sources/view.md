@@ -34,6 +34,7 @@ output "inbox_count" {
 
 - `description` (String) Free-text description.
 - `filter` (String) Filter expression that selects the view's items. Empty matches every item.
+- `folder_id` (String) The view folder (`vfd_…`) the view is filed in for the token's user; empty at the top level and for built-in views.
 - `group_by` (String) Grouping: empty, `status`, `source`, `due` or `labels.<key>`.
 - `icon` (String) Lucide icon name.
 - `item_count` (Number) Matching items the token's user can see.

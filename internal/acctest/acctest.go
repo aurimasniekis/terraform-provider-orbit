@@ -128,6 +128,17 @@ func (s *Server) start(ctx context.Context) error {
 	return err
 }
 
+// TokenFor creates an API token with items.read and items.write for an
+// existing user, so a test can act as
+// that user.
+func (s *Server) TokenFor(ctx context.Context, username string) (string, error) {
+	out, err := s.orbit(ctx, nil, "admin", "token", "create", "--username", username, "--name", "terraform-acc-"+username, "--grants", "items.read,items.write")
+	if err != nil {
+		return "", err
+	}
+	return strings.TrimSpace(out), nil
+}
+
 // cleanEnv drops ORBIT_* variables from the caller's environment so a
 // developer's own settings cannot leak into the test server.
 func cleanEnv() []string {

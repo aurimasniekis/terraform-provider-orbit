@@ -38,6 +38,12 @@ var (
 	OpUpdateLabelKey = op("update-label-key", http.MethodPut, "/label-keys/{key}")
 	OpDeleteLabelKey = op("delete-label-key", http.MethodDelete, "/label-keys/{key}")
 
+	OpListViewFolders  = op("list-view-folders", http.MethodGet, "/view-folders")
+	OpCreateViewFolder = op("create-view-folder", http.MethodPost, "/view-folders")
+	OpGetViewFolder    = op("get-view-folder", http.MethodGet, "/view-folders/{id}")
+	OpUpdateViewFolder = op("update-view-folder", http.MethodPut, "/view-folders/{id}")
+	OpDeleteViewFolder = op("delete-view-folder", http.MethodDelete, "/view-folders/{id}")
+
 	OpListViews      = op("list-views", http.MethodGet, "/views")
 	OpCreateView     = op("create-view", http.MethodPost, "/views")
 	OpGetView        = op("get-view", http.MethodGet, "/views/{id}")
@@ -51,6 +57,12 @@ var (
 	OpUpdatePerson  = op("update-person", http.MethodPatch, "/people/{id}")
 	OpDeletePerson  = op("delete-person", http.MethodDelete, "/people/{id}")
 	OpRotatePersona = op("rotate-person-secret", http.MethodPost, "/people/{id}/rotate-secret")
+
+	OpCreateOAuthClient = op("create-oauth-client", http.MethodPost, "/oauth/clients")
+	OpGetOAuthClient    = op("get-oauth-client", http.MethodGet, "/oauth/clients/{id}")
+	OpUpdateOAuthClient = op("update-oauth-client", http.MethodPatch, "/oauth/clients/{id}")
+	OpDeleteOAuthClient = op("delete-oauth-client", http.MethodDelete, "/oauth/clients/{id}")
+	OpRotateOAuthSecret = op("rotate-oauth-client-secret", http.MethodPost, "/oauth/clients/{id}/rotate-secret")
 
 	OpCreateToken = op("create-token", http.MethodPost, "/tokens")
 	OpGetToken    = op("get-token", http.MethodGet, "/tokens/{id}")
@@ -141,6 +153,7 @@ type View struct {
 	System        bool           `json:"system"`
 	Position      int64          `json:"position"`
 	SharedWith    []string       `json:"shared_with"`
+	FolderID      *string        `json:"folder_id"`
 	ItemCount     int64          `json:"item_count"`
 	Revision      int64          `json:"revision"`
 }
@@ -159,6 +172,79 @@ type ViewInput struct {
 	Options       map[string]any `json:"options"`
 	Position      *int64         `json:"position,omitempty"`
 	SharedWith    []string       `json:"shared_with"`
+	// FolderID files the view: "" is the top level, nil keeps it where it is.
+	FolderID *string `json:"folder_id,omitempty"`
+}
+
+// Folder is a folder of views.
+type Folder struct {
+	ID          string    `json:"id"`
+	OwnerID     string    `json:"owner_id"`
+	ParentID    *string   `json:"parent_id"`
+	Name        string    `json:"name"`
+	Icon        string    `json:"icon"`
+	Description string    `json:"description"`
+	Position    int64     `json:"position"`
+	SharedWith  []string  `json:"shared_with"`
+	ShareRoot   bool      `json:"share_root"`
+	Depth       int64     `json:"depth"`
+	ViewCount   int64     `json:"view_count"`
+	Revision    int64     `json:"revision"`
+	CreatedAt   time.Time `json:"created_at"`
+	UpdatedAt   time.Time `json:"updated_at"`
+}
+
+// FolderInput creates or replaces a folder. ParentID "" is the top level; nil
+// keeps a folder where it is. Position nil puts a new or moved folder last.
+type FolderInput struct {
+	Name        string   `json:"name"`
+	Icon        string   `json:"icon"`
+	Description string   `json:"description"`
+	ParentID    *string  `json:"parent_id,omitempty"`
+	Position    *int64   `json:"position,omitempty"`
+	SharedWith  []string `json:"shared_with"`
+}
+
+// OAuthClient is a registered OAuth client; the provider manages the static
+// ones. The secret is never part of it.
+type OAuthClient struct {
+	ID                      string     `json:"id"`
+	ClientID                string     `json:"client_id"`
+	Kind                    string     `json:"kind"`
+	ClientName              string     `json:"client_name"`
+	ClientURI               string     `json:"client_uri"`
+	RedirectURIs            []string   `json:"redirect_uris"`
+	Scopes                  []string   `json:"scopes"`
+	TokenEndpointAuthMethod string     `json:"token_endpoint_auth_method"`
+	SecretLast4             string     `json:"secret_last4"`
+	SecretRotatedAt         *time.Time `json:"secret_rotated_at"`
+	CreatedAt               time.Time  `json:"created_at"`
+	Revision                int64      `json:"revision"`
+}
+
+// OAuthClientCreated is returned by create and rotate and carries the secret
+// of a confidential client once.
+type OAuthClientCreated struct {
+	OAuthClient
+	ClientSecret string `json:"client_secret"`
+}
+
+// OAuthClientCreate registers a static client. Scopes nil lets the server
+// store a snapshot of its allowlist.
+type OAuthClientCreate struct {
+	ClientName              string   `json:"client_name"`
+	ClientURI               string   `json:"client_uri,omitempty"`
+	RedirectURIs            []string `json:"redirect_uris"`
+	Scopes                  []string `json:"scopes,omitempty"`
+	TokenEndpointAuthMethod string   `json:"token_endpoint_auth_method,omitempty"`
+}
+
+// OAuthClientPatch changes the fields present (an empty ClientURI removes it).
+type OAuthClientPatch struct {
+	ClientName   *string  `json:"client_name,omitempty"`
+	ClientURI    *string  `json:"client_uri,omitempty"`
+	RedirectURIs []string `json:"redirect_uris,omitempty"`
+	Scopes       []string `json:"scopes,omitempty"`
 }
 
 // ValidateFilterInput asks the server to check a filter expression.

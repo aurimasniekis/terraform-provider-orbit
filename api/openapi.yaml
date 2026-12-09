@@ -1444,7 +1444,7 @@ components:
         title:
           type: string
         trashed_at:
-          description: When the item was moved to the trash; null otherwise. Only the owner sees a trashed item (get-item, list-trash); restore-item puts it back.
+          description: When the item was moved to the trash; null otherwise. Only its owner and whoever deleted it see a trashed item (get-item, list-trash); restore-item puts it back.
           format: date-time
           type:
             - string
@@ -1903,6 +1903,29 @@ components:
           type: array
       required:
         - items
+      type: object
+    ListOutBody2:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/Item"
+          type: array
+        next_cursor:
+          description: Present when more items are available.
+          type: string
+        owned:
+          description: "Of those, the items you own: what empty-trash deletes for good."
+          format: int64
+          type: integer
+        total:
+          description: Items in your trash, across all pages.
+          format: int64
+          type: integer
+      required:
+        - items
+        - total
+        - owned
       type: object
     LogEntry:
       additionalProperties: false
@@ -5814,7 +5837,7 @@ paths:
       x-permission: items.write
   /items/{id}/restore:
     post:
-      description: Puts one of your trashed items back exactly as it was. Reminders whose time passed while it was in the trash are marked fired without a notification. An item that is not in the trash is 409 item_not_trashed.
+      description: Puts a trashed item back exactly as it was. Its owner and whoever deleted it can restore it. Reminders whose time passed while it was in the trash are marked fired without a notification. An item that is not in the trash is 409 item_not_trashed.
       operationId: restore-item
       parameters:
         - description: Item id (itm_…).
@@ -7982,7 +8005,7 @@ paths:
       x-mcp-tool: empty_trash
       x-permission: items.write
     get:
-      description: Your deleted items, most recently deleted first, with trashed_at and purge_at (when the item is deleted for good). Items in the trash appear nowhere else except get-item.
+      description: The trashed items you own or deleted yourself, most recently deleted first, with trashed_at and purge_at (when the item is deleted for good). Items in the trash appear nowhere else except get-item.
       operationId: list-trash
       parameters:
         - description: Opaque cursor from a previous page's next_cursor.
@@ -8009,7 +8032,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/PageItem"
+                $ref: "#/components/schemas/ListOutBody2"
           description: OK
         default:
           content:
@@ -8025,7 +8048,7 @@ paths:
       x-permission: items.read
   /trash/{id}:
     delete:
-      description: "Permanently deletes one of your trashed items and its attachments. It cannot be undone. An item that is not in the trash is 409 item_not_trashed: delete it (delete-item) first."
+      description: "Permanently deletes one of your own trashed items and its attachments. Only the owner can, not whoever deleted it. It cannot be undone. An item that is not in the trash is 409 item_not_trashed: delete it (delete-item) first."
       operationId: delete-forever
       parameters:
         - description: Item id (itm_…).

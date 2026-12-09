@@ -31,7 +31,7 @@ jobs:
       - name: Examples are formatted
         run: terraform fmt -check -recursive examples
       - name: Vulnerabilities
-        run: go run golang.org/x/vuln/cmd/govulncheck@v1.1.4 ./...
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
 
   acceptance:
     runs-on: ubuntu-24.04

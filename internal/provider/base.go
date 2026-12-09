@@ -65,6 +65,7 @@ var (
 	colors      = []string{"neutral", "primary", "time", "location", "urgent", "mcp"}
 	labelKeyRE  = regexp.MustCompile(`^[a-z][a-z0-9_]{0,31}$`)
 	iconRE      = regexp.MustCompile(`^[a-z0-9-]{0,64}$`)
+	folderIDRE  = regexp.MustCompile(`^vfd_\S+$`)
 	slugRE      = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,63}$`)
 	handleRE    = regexp.MustCompile(`^[a-z0-9_](?:[a-z0-9_.-]{0,46}[a-z0-9_])?$`)
 	groupByRE   = regexp.MustCompile(`^(|status|source|due|labels\.[a-z][a-z0-9_]{0,31})$`)

@@ -53,7 +53,7 @@ func (p *orbitProvider) Metadata(_ context.Context, _ provider.MetadataRequest, 
 
 func (p *orbitProvider) Schema(_ context.Context, _ provider.SchemaRequest, resp *provider.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "Manages Orbit's label keys, saved views, webhook personas (bots), API tokens and Pulse rules through the API. " +
+		MarkdownDescription: "Manages Orbit's label keys, saved views and view folders, webhook personas (bots), API tokens, static OAuth clients and Pulse rules through the API. " +
 			"Authenticate with an API token that has the permissions for the resources you manage.",
 		Attributes: map[string]schema.Attribute{
 			"url": schema.StringAttribute{Optional: true,
@@ -126,6 +126,8 @@ func (p *orbitProvider) Resources(context.Context) []func() resource.Resource {
 	return []func() resource.Resource{
 		newLabelKeyResource,
 		newViewResource,
+		newViewFolderResource,
+		newOAuthClientResource,
 		newPersonResource,
 		newAPITokenResource,
 		newPulseRuleResource,
@@ -138,6 +140,8 @@ func (p *orbitProvider) DataSources(context.Context) []func() datasource.DataSou
 		newLabelKeysDataSource,
 		newViewDataSource,
 		newViewsDataSource,
+		newViewFolderDataSource,
+		newViewFoldersDataSource,
 		newPersonDataSource,
 		newPeopleDataSource,
 		newItemsDataSource,

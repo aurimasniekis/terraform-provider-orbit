@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.2.0 - unreleased
+
+Needs Orbit v0.2.0 (OAuth clients and view folders).
+
+- New resource `orbit_oauth_client`: static OAuth clients. `client_secret` is computed and sensitive, set on create and
+  on rotation (change `rotate`), with `secret_last4` and `secret_rotated_at`; `token_endpoint_auth_method` is fixed at
+  creation (a change replaces the client); `scopes` is optional and computed (omitted stores the server's allowlist at
+  creation). Import by id, static clients only.
+- New resource `orbit_view_folder` (name, icon, description, `parent_id`, `position`, `shared_with`) and data sources
+  `orbit_view_folder` and `orbit_view_folders`. Destroying a folder never deletes views.
+- `orbit_view.folder_id` (optional, computed) files a view in a folder; leave it out and the placement is not managed;
+  `""` is the top level. The `orbit_view` and `orbit_views` data sources return `folder_id`.
+- The vendored OpenAPI is synced from Orbit's `work` branch.
+
 ## 0.1.0 - 2026-12-09
 
 - Initial provider: `orbit_label_key`, `orbit_view`, `orbit_person` (webhook personas), `orbit_api_token`,

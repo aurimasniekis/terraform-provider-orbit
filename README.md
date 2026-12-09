@@ -85,10 +85,11 @@ The command prints the token once.
 
 | Resources and data sources | Permissions |
 |---|---|
-| `orbit_label_key`, `orbit_view` | `items.read`, `items.write` |
-| Data sources `orbit_label_key`, `orbit_label_keys`, `orbit_view`, `orbit_views`, `orbit_person`, `orbit_people`, `orbit_items` | `items.read` |
+| `orbit_label_key`, `orbit_view`, `orbit_view_folder` | `items.read`, `items.write` |
+| Data sources `orbit_label_key`, `orbit_label_keys`, `orbit_view`, `orbit_views`, `orbit_view_folder`, `orbit_view_folders`, `orbit_person`, `orbit_people`, `orbit_items` | `items.read` |
 | `orbit_person`, `orbit_pulse_rule` | `automations.manage`, and `items.read` for the plan-time filter check |
 | `orbit_api_token` | `tokens.manage`; a root token to create a root token |
+| `orbit_oauth_client` | `users.manage` |
 | Data source `orbit_integrations_status` | `settings.read` |
 
 Orbit records changes made with the token in its audit log under the token's name.
@@ -138,9 +139,11 @@ The reference starts at [docs/index.md](docs/index.md).
 |---|---|---|
 | [`orbit_label_key`](docs/resources/label_key.md) | A label key (custom field): name, type, icon, ordered values with colours. | key, or id `lbk_…` |
 | [`orbit_view`](docs/resources/view.md) | A saved view: filter, layout, grouping, sort, visible fields, options, sharing. Adopts the built-in views. | slug, or id `viw_…` |
+| [`orbit_view_folder`](docs/resources/view_folder.md) | A folder of views: name, icon, parent, position, read-only sharing. `orbit_view.folder_id` files a view in it. | id `vfd_…` |
 | [`orbit_person`](docs/resources/person.md) | A webhook persona (bot): URL, `when` filter, write-only header values, signing secret rotation. | handle, or id `per_…` |
 | [`orbit_api_token`](docs/resources/api_token.md) | An API token with its grants and expiry. Any change replaces it. | id `tok_…` |
 | [`orbit_pulse_rule`](docs/resources/pulse_rule.md) | A Pulse rule: subject, `when`, action, target and field expressions. | unique name, or id `rul_…` |
+| [`orbit_oauth_client`](docs/resources/oauth_client.md) | A static OAuth client: name, redirect URIs, scopes, public or confidential, secret rotation. | id `ocl_…` |
 
 | Data source | Reads |
 |---|---|
@@ -148,6 +151,8 @@ The reference starts at [docs/index.md](docs/index.md).
 | [`orbit_label_keys`](docs/data-sources/label_keys.md) | Every label key, in display order. |
 | [`orbit_view`](docs/data-sources/view.md) | One view, by slug or id, with its item count. |
 | [`orbit_views`](docs/data-sources/views.md) | Every view the token's user can see. |
+| [`orbit_view_folder`](docs/data-sources/view_folder.md) | One view folder, by id or name. |
+| [`orbit_view_folders`](docs/data-sources/view_folders.md) | Every view folder the token's user can see, in tree order. |
 | [`orbit_person`](docs/data-sources/person.md) | One person (human or bot), by handle or id; `me` is the token's own person. |
 | [`orbit_people`](docs/data-sources/people.md) | People, optionally only humans or only bots. |
 | [`orbit_items`](docs/data-sources/items.md) | Items that match a filter, a full-text query or a view, for outputs and `check` blocks. |
@@ -178,8 +183,9 @@ sessions and second factors; Telegram links and web push subscriptions; the serv
 | `orbit_person.headers_wo` | yes, write-only | Never, and not in the plan either. Only the header names are read back (`header_names`). Change `headers_wo_version` to send new values. |
 | `orbit_person.secret` | yes | **Yes.** Orbit returns the signing secret (`whsec_…`) only on create and on rotation. Null after an import. |
 | `orbit_api_token.token` | yes | **Yes.** Orbit returns the token value (`orb_…`) only on create. Null after an import. |
+| `orbit_oauth_client.client_secret` | yes | **Yes.** Orbit returns the secret (`orb_cs_…`) only on create and on rotation. Null for a public client and after an import. |
 
-`sensitive` hides a value in Terraform's output; it does not encrypt the state. Because two attributes keep a secret
+`sensitive` hides a value in Terraform's output; it does not encrypt the state. Because three attributes keep a secret
 in the state, use an encrypted backend with restricted access. Data sources never return a secret: `orbit_person` and
 `orbit_people` return header names only, and the webhook URL is shortened to scheme and host when the token lacks
 `automations.manage`.
@@ -252,6 +258,9 @@ runs a `terraform` binary; have one on `PATH`.
   metadata addresses for a bot's URL.
 - All schemas are at version 0; there are no state upgraders yet.
 - `orbit_api_token` manages tokens of the provider token's own user only.
+- `orbit_oauth_client` manages static clients only; clients that register themselves cannot be imported.
+- `orbit_view_folder` never deletes views when destroyed (they move to the parent folder), and manages no recipient
+  roles: a shared folder is read-only for the people it is shared with.
 
 ## Licence
 

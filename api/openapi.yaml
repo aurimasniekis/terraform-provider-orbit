@@ -147,6 +147,56 @@ components:
         - item_id
         - message
       type: object
+    ApproveInBody:
+      additionalProperties: false
+      properties:
+        scopes:
+          description: The permissions you grant, a subset of the request's available scopes; items.read is required.
+          items:
+            type: string
+          maxItems: 16
+          minItems: 1
+          type: array
+      required:
+        - scopes
+      type: object
+    ArrangeInBody:
+      additionalProperties: false
+      properties:
+        folder_id:
+          description: The folder that gets the listed folders and views (vfd_…); omitted or "" is the top level.
+          maxLength: 64
+          type: string
+        folders:
+          description: Folder ids in the order you want them; they get positions 1..n.
+          items:
+            type: string
+          maxItems: 200
+          type: array
+        views:
+          description: Custom view ids (or slugs) in the order you want them; they get positions 1..n.
+          items:
+            type: string
+          maxItems: 200
+          type: array
+      type: object
+    Arranged:
+      additionalProperties: false
+      properties:
+        folders:
+          description: Every folder you can see, as list-view-folders.
+          items:
+            $ref: "#/components/schemas/Folder"
+          type: array
+        views:
+          description: Every view you can see, as list-views.
+          items:
+            $ref: "#/components/schemas/View"
+          type: array
+      required:
+        - views
+        - folders
+      type: object
     Attachment:
       additionalProperties: false
       properties:
@@ -370,6 +420,16 @@ components:
       required:
         - text
       type: object
+    ClientsOutBody:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/OAuthClient"
+          type: array
+      required:
+        - items
+      type: object
     CodeInBody:
       additionalProperties: false
       properties:
@@ -469,6 +529,42 @@ components:
       required:
         - username
         - role
+      type: object
+    CreateInBody2:
+      additionalProperties: false
+      properties:
+        client_name:
+          description: Shown to users on the consent page.
+          maxLength: 100
+          minLength: 1
+          type: string
+        client_uri:
+          description: The app's home page; shown as a host, never fetched.
+          maxLength: 2048
+          type: string
+        redirect_uris:
+          description: Matched exactly. https, or http on localhost, 127.0.0.1 or [::1] (any port); hosts must pass mcp.oauth.redirect_hosts.
+          items:
+            type: string
+          maxItems: 10
+          minItems: 1
+          type: array
+        scopes:
+          description: "Permissions the client may be granted, within mcp.oauth.scopes; must include items.read. Omitted or empty: stores a snapshot of mcp.oauth.scopes as it is now, so later additions to that list are not picked up (update the client to add them)."
+          items:
+            type: string
+          maxItems: 16
+          type: array
+        token_endpoint_auth_method:
+          description: none (default) makes a public client; client_secret_basic or client_secret_post a confidential one, whose secret Orbit generates. Cannot be changed later.
+          enum:
+            - none
+            - client_secret_basic
+            - client_secret_post
+          type: string
+      required:
+        - client_name
+        - redirect_uris
       type: object
     CreateItemInput:
       additionalProperties: false
@@ -602,7 +698,7 @@ components:
         item_id:
           type: string
         item_title:
-          description: The item's current title; null when the item was deleted.
+          description: The item's current title; null when the item was deleted or is in the trash.
           type:
             - string
             - "null"
@@ -730,7 +826,7 @@ components:
         item_id:
           type: string
         item_title:
-          description: The item's current title; null when the item was deleted.
+          description: The item's current title; null when the item was deleted or is in the trash.
           type:
             - string
             - "null"
@@ -923,6 +1019,16 @@ components:
         - expressions
         - already_handled
       type: object
+    EmptyOutBody:
+      additionalProperties: false
+      properties:
+        deleted:
+          description: How many items were deleted for good.
+          format: int64
+          type: integer
+      required:
+        - deleted
+      type: object
     Error:
       additionalProperties: false
       properties:
@@ -1000,6 +1106,162 @@ components:
         value: {}
       required:
         - value
+      type: object
+    Folder:
+      additionalProperties: false
+      properties:
+        created_at:
+          format: date-time
+          type: string
+        depth:
+          description: 1 for a top-level folder; your own folders go at most 4 deep, a shared folder placed in one of yours can be deeper.
+          format: int64
+          type: integer
+        description:
+          type: string
+        icon:
+          description: Lucide icon name; empty shows a folder.
+          type: string
+        id:
+          type: string
+        name:
+          type: string
+        owner_id:
+          type: string
+        parent_id:
+          description: The folder this one is in, in your tree; null at the top level. For a shared folder you placed (share_root), your folder it is in.
+          type:
+            - string
+            - "null"
+        path:
+          description: The folders above this one, top level first (get-view-folder only).
+          items:
+            $ref: "#/components/schemas/FolderRef"
+          type: array
+        position:
+          description: Order among the folders with the same parent.
+          format: int64
+          type: integer
+        revision:
+          format: int64
+          type: integer
+        share_root:
+          description: "A folder shared with you that you see at the top of the share (its parent is not shared with you): you can place it in your own folders (arrange-views, update-view-folder parent_id/position). Everything inside it is read-only for you."
+          type: boolean
+        shared_with:
+          description: "User ids this folder is shared with, with everything inside it. Shown to the owner only: empty on folders shared with you."
+          items:
+            type: string
+          type: array
+        subtree:
+          $ref: "#/components/schemas/Subtree"
+          description: What is inside this folder, at any depth (get-view-folder only; owners only).
+        updated_at:
+          format: date-time
+          type: string
+        view_count:
+          description: Views directly in this folder that you can see.
+          format: int64
+          type: integer
+      required:
+        - id
+        - owner_id
+        - parent_id
+        - name
+        - icon
+        - description
+        - position
+        - shared_with
+        - share_root
+        - depth
+        - view_count
+        - revision
+        - created_at
+        - updated_at
+      type: object
+    FolderDeleted:
+      additionalProperties: false
+      properties:
+        deleted_folders:
+          description: The folder and, with delete_views, the folders inside it.
+          items:
+            type: string
+          type: array
+        deleted_views:
+          description: "With delete_views: your views that were inside."
+          items:
+            type: string
+          type: array
+        moved_folders:
+          description: "Folders moved to the parent: subfolders (without delete_views) and shared folders you had placed inside."
+          items:
+            type: string
+          type: array
+        moved_views:
+          description: "Views moved to the parent: your views (without delete_views) and views shared with you that you had filed inside."
+          items:
+            type: string
+          type: array
+      required:
+        - deleted_folders
+        - deleted_views
+        - moved_folders
+        - moved_views
+      type: object
+    FolderInput:
+      additionalProperties: false
+      properties:
+        description:
+          maxLength: 500
+          type: string
+        icon:
+          description: Lucide icon name.
+          maxLength: 64
+          type: string
+        name:
+          maxLength: 80
+          minLength: 1
+          type: string
+        parent_id:
+          description: Parent folder id; "" for the top level. On update, omitted keeps the folder where it is.
+          type: string
+        position:
+          description: Order among the parent's folders; omitted puts a new or moved folder last and keeps the place otherwise.
+          format: int64
+          minimum: 0
+          type: integer
+        shared_with:
+          description: User ids to share the folder, and everything inside it, with.
+          items:
+            type: string
+          maxItems: 50
+          type: array
+      required:
+        - name
+      type: object
+    FolderRef:
+      additionalProperties: false
+      properties:
+        icon:
+          type: string
+        id:
+          type: string
+        name:
+          type: string
+      required:
+        - id
+        - name
+        - icon
+      type: object
+    GrantsOutBody:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/OAuthGrant"
+          type: array
+      required:
+        - items
       type: object
     IntegrationsStatus:
       additionalProperties: false
@@ -1134,6 +1396,10 @@ components:
           type:
             - object
             - "null"
+        purge_at:
+          description: When a trashed item is deleted for good (trash.retention after trashed_at).
+          format: date-time
+          type: string
         reminders:
           description: The item's reminders, oldest first.
           items:
@@ -1177,6 +1443,15 @@ components:
           type: array
         title:
           type: string
+        trashed_at:
+          description: When the item was moved to the trash; null otherwise. Only its owner and whoever deleted it see a trashed item (get-item, list-trash); restore-item puts it back.
+          format: date-time
+          type:
+            - string
+            - "null"
+        trashed_by:
+          description: User who moved the item to the trash.
+          type: string
         triaged_at:
           description: Null while the item waits in the Inbox.
           format: date-time
@@ -1215,6 +1490,7 @@ components:
         - reminders
         - calendar
         - links
+        - trashed_at
         - created_at
         - updated_at
         - revision
@@ -1353,6 +1629,16 @@ components:
         items:
           items:
             $ref: "#/components/schemas/Calendar"
+          type: array
+      required:
+        - items
+      type: object
+    ItemsBodyFolderBody:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/Folder"
           type: array
       required:
         - items
@@ -1618,6 +1904,29 @@ components:
       required:
         - items
       type: object
+    ListOutBody2:
+      additionalProperties: false
+      properties:
+        items:
+          items:
+            $ref: "#/components/schemas/Item"
+          type: array
+        next_cursor:
+          description: Present when more items are available.
+          type: string
+        owned:
+          description: "Of those, the items you own: what empty-trash deletes for good."
+          format: int64
+          type: integer
+        total:
+          description: Items in your trash, across all pages.
+          format: int64
+          type: integer
+      required:
+        - items
+        - total
+        - owned
+      type: object
     LogEntry:
       additionalProperties: false
       properties:
@@ -1838,6 +2147,309 @@ components:
         - status
         - attempts
         - created_at
+      type: object
+    OAuthClient:
+      additionalProperties: false
+      properties:
+        client_id:
+          type: string
+        client_name:
+          type: string
+        client_uri:
+          type: string
+        created_at:
+          format: date-time
+          type: string
+        created_by:
+          type: string
+        grant_types:
+          items:
+            type: string
+          type: array
+        has_pending_request:
+          description: A connection request for this client is waiting for a decision. Listing only.
+          type: boolean
+        id:
+          type: string
+        kind:
+          enum:
+            - dcr
+            - cimd
+            - static
+          type: string
+        last_used_at:
+          format: date-time
+          type: string
+        redirect_uris:
+          items:
+            type: string
+          type: array
+        revision:
+          format: int64
+          type: integer
+        scopes:
+          description: "Static clients: the permissions this client may be granted (within mcp.oauth.scopes). Dynamic and metadata document clients may ask for any permission in mcp.oauth.scopes."
+          items:
+            type: string
+          type: array
+        secret_last4:
+          description: "Confidential static clients: the last four characters of the current secret, to tell secrets apart."
+          type: string
+        secret_rotated_at:
+          format: date-time
+          type: string
+        token_endpoint_auth_method:
+          enum:
+            - none
+            - client_secret_basic
+            - client_secret_post
+          type: string
+        updated_at:
+          format: date-time
+          type: string
+      required:
+        - id
+        - client_id
+        - kind
+        - client_name
+        - redirect_uris
+        - grant_types
+        - token_endpoint_auth_method
+        - created_at
+        - updated_at
+        - revision
+      type: object
+    OAuthClientCreated:
+      additionalProperties: false
+      properties:
+        client_id:
+          type: string
+        client_name:
+          type: string
+        client_secret:
+          description: "Confidential clients: the client secret (orb_cs_…). Shown only now; Orbit keeps a hash."
+          type: string
+        client_uri:
+          type: string
+        created_at:
+          format: date-time
+          type: string
+        created_by:
+          type: string
+        grant_types:
+          items:
+            type: string
+          type: array
+        has_pending_request:
+          description: A connection request for this client is waiting for a decision. Listing only.
+          type: boolean
+        id:
+          type: string
+        kind:
+          enum:
+            - dcr
+            - cimd
+            - static
+          type: string
+        last_used_at:
+          format: date-time
+          type: string
+        redirect_uris:
+          items:
+            type: string
+          type: array
+        revision:
+          format: int64
+          type: integer
+        scopes:
+          description: "Static clients: the permissions this client may be granted (within mcp.oauth.scopes). Dynamic and metadata document clients may ask for any permission in mcp.oauth.scopes."
+          items:
+            type: string
+          type: array
+        secret_last4:
+          description: "Confidential static clients: the last four characters of the current secret, to tell secrets apart."
+          type: string
+        secret_rotated_at:
+          format: date-time
+          type: string
+        token_endpoint_auth_method:
+          enum:
+            - none
+            - client_secret_basic
+            - client_secret_post
+          type: string
+        updated_at:
+          format: date-time
+          type: string
+      required:
+        - id
+        - client_id
+        - kind
+        - client_name
+        - redirect_uris
+        - grant_types
+        - token_endpoint_auth_method
+        - created_at
+        - updated_at
+        - revision
+      type: object
+    OAuthConsent:
+      additionalProperties: false
+      properties:
+        account:
+          $ref: "#/components/schemas/SessionUser"
+          description: The Orbit account the app will act for.
+        client:
+          $ref: "#/components/schemas/OAuthConsentClient"
+        dropped_scopes:
+          description: Requested but not available to apps on this server; they will not be granted.
+          items:
+            type: string
+          type: array
+        expires_at:
+          format: date-time
+          type: string
+        loopback_only:
+          description: "Every redirect URI of the app points at this device (localhost): it is a local program."
+          type: boolean
+        preselected_scopes:
+          description: "Every available scope the first time. Later: what you granted this app before, plus requested scopes you have not declined before (a new permission is ticked, one you unticked stays unticked)."
+          items:
+            type: string
+          type: array
+        redirect_host:
+          description: Where your browser goes after you decide.
+          type: string
+        redirect_uri:
+          type: string
+        requested_scopes:
+          description: Everything the app asked for.
+          items:
+            type: string
+          type: array
+        resource:
+          type: string
+        scopes:
+          description: The requested permissions that apps may be granted (mcp.oauth.scopes); the user picks among them.
+          items:
+            $ref: "#/components/schemas/OAuthScopeInfo"
+          type: array
+      required:
+        - client
+        - account
+        - redirect_uri
+        - redirect_host
+        - loopback_only
+        - resource
+        - requested_scopes
+        - scopes
+        - dropped_scopes
+        - preselected_scopes
+        - expires_at
+      type: object
+    OAuthConsentClient:
+      additionalProperties: false
+      properties:
+        client_id:
+          type: string
+        client_id_host:
+          description: For a metadata document client, the host serving its document (who the app really is).
+          type: string
+        client_name:
+          description: Chosen by the app itself; show it as plain text.
+          type: string
+        client_uri_host:
+          description: Host of the app's home page as it declared it; never fetched.
+          type: string
+        kind:
+          description: "dcr: registered itself (unverified); cimd: identified by its metadata document URL; static: added by an administrator."
+          enum:
+            - dcr
+            - cimd
+            - static
+          type: string
+        verified:
+          description: True for clients an administrator added; dynamically registered apps are unverified.
+          type: boolean
+      required:
+        - client_id
+        - client_name
+        - kind
+        - verified
+      type: object
+    OAuthGrant:
+      additionalProperties: false
+      properties:
+        client_id:
+          type: string
+        client_kind:
+          enum:
+            - dcr
+            - cimd
+            - static
+          type: string
+        client_name:
+          type: string
+        client_ref:
+          description: The client's ocl_ id.
+          type: string
+        created_at:
+          format: date-time
+          type: string
+        expires_at:
+          format: date-time
+          type: string
+        id:
+          type: string
+        last_used_at:
+          format: date-time
+          type: string
+        resource:
+          type: string
+        scopes:
+          items:
+            type: string
+          type: array
+        user_id:
+          type: string
+      required:
+        - id
+        - user_id
+        - client_ref
+        - client_id
+        - client_name
+        - client_kind
+        - scopes
+        - resource
+        - created_at
+      type: object
+    OAuthRedirect:
+      additionalProperties: false
+      properties:
+        redirect_to:
+          description: Navigate the browser here (the app's registered redirect URI with code or error, state and iss).
+          type: string
+      required:
+        - redirect_to
+      type: object
+    OAuthScopeInfo:
+      additionalProperties: false
+      properties:
+        available:
+          description: False when your account does not hold this permission; it cannot be granted.
+          type: boolean
+        description:
+          type: string
+        name:
+          type: string
+        required:
+          description: Must stay selected to connect (items.read).
+          type: boolean
+      required:
+        - name
+        - description
+        - available
+        - required
       type: object
     OIDCLink:
       additionalProperties: false
@@ -3096,6 +3708,31 @@ components:
         - google
         - accounts
       type: object
+    Subtree:
+      additionalProperties: false
+      properties:
+        folders:
+          description: Folders inside this one, at any depth.
+          format: int64
+          type: integer
+        other_views:
+          description: Views shared with you that you filed in this folder or below.
+          format: int64
+          type: integer
+        own_views:
+          description: Your views filed in this folder or below.
+          format: int64
+          type: integer
+        shared_out_views:
+          description: Of your views, those shared with other people.
+          format: int64
+          type: integer
+      required:
+        - folders
+        - own_views
+        - other_views
+        - shared_out_views
+      type: object
     TOTPEnrollment:
       additionalProperties: false
       properties:
@@ -3423,6 +4060,32 @@ components:
             - member
           type: string
       type: object
+    UpdateInBody1:
+      additionalProperties: false
+      properties:
+        client_name:
+          maxLength: 100
+          minLength: 1
+          type: string
+        client_uri:
+          description: An empty string removes it.
+          maxLength: 2048
+          type: string
+        redirect_uris:
+          description: Replaces the list.
+          items:
+            type: string
+          maxItems: 10
+          minItems: 1
+          type: array
+        scopes:
+          description: Replaces the list; must include items.read. Narrowing applies to existing connections at their next call.
+          items:
+            type: string
+          maxItems: 16
+          minItems: 1
+          type: array
+      type: object
     User:
       additionalProperties: false
       properties:
@@ -3502,6 +4165,11 @@ components:
         filter:
           description: Filter expression (see the filter language).
           type: string
+        folder_id:
+          description: "Your folder for this view: the owner's folder for their own view and inside a folder shared with you, your own placement for a view shared with you directly; null at the top level and for built-in views."
+          type:
+            - string
+            - "null"
         group_by:
           description: "\"\", status, source, due, or labels.<key>."
           type: string
@@ -3543,7 +4211,7 @@ components:
           format: int64
           type: integer
         shared_with:
-          description: User ids that can see this view.
+          description: User ids this view is shared with. Only its owner sees the whole list; anyone else sees only themselves, if listed.
           items:
             type: string
           type: array
@@ -3577,6 +4245,7 @@ components:
         - system
         - position
         - shared_with
+        - folder_id
         - personalized
         - item_count
         - revision
@@ -3592,6 +4261,10 @@ components:
         filter:
           description: Filter expression; validated on write.
           maxLength: 2000
+          type: string
+        folder_id:
+          description: Your folder for the view (vfd_…), "" for the top level; omitted keeps the view where it is. A new or moved view goes last in the folder unless a position is given. Moving your view into a shared folder (or a folder inside one) shares it with that folder's people; moving it out stops that. On a view shared with you it files the view for you only, in your own folders; a view inside a folder shared with you stays where its owner put it. Built-in views cannot be put in folders.
+          maxLength: 64
           type: string
         group_by:
           maxLength: 64
@@ -3799,11 +4472,11 @@ paths:
             description: Attachment id.
             maxLength: 64
             type: string
-        - description: ETag of the revision being changed ("r<revision>"). Required for updates; * skips the check.
+        - description: Revision being changed, with or without quotes (r3 or "r3"; weak W/ tags are accepted). Required for updates; * skips the check.
           in: header
           name: If-Match
           schema:
-            description: ETag of the revision being changed ("r<revision>"). Required for updates; * skips the check.
+            description: Revision being changed, with or without quotes (r3 or "r3"; weak W/ tags are accepted). Required for updates; * skips the check.
             type: string
       responses:
         "204":
@@ -3867,11 +4540,11 @@ paths:
             description: Attachment id.
             maxLength: 64
             type: string
-        - description: ETag of the revision being changed ("r<revision>"). Required for updates; * skips the check.
+        - description: Revision being changed, with or without quotes (r3 or "r3"; weak W/ tags are accepted). Required for updates; * skips the check.
           in: header
           name: If-Match
           schema:
-            description: ETag of the revision being changed ("r<revision>"). Required for updates; * skips the check.
+            description: Revision being changed, with or without quotes (r3 or "r3"; weak W/ tags are accepted). Required for updates; * skips the check.
             type: string
       requestBody:
         content:
@@ -4371,11 +5044,11 @@ paths:
             description: Calendar account id (cal_…).
             maxLength: 64
             type: string
-        - description: ETag of the revision being changed ("r<revision>"). Required for updates; * skips the check.
+        - description: Revision being changed, with or without quotes (r3 or "r3"; weak W/ tags are accepted). Required for updates; * skips the check.
           in: header
           name: If-Match
           schema:
-            description: ETag of the revision being changed ("r<revision>"). Required for updates; * skips the check.
+            description: Revision being changed, with or without quotes (r3 or "r3"; weak W/ tags are accepted). Required for updates; * skips the check.
             type: string
       responses:
         "204":
@@ -4428,7 +5101,7 @@ paths:
       x-mcp-tool: get_calendar_account
       x-permission: settings.read
     patch:
-      description: Renames the account, changes its default calendar, or (CalDAV) changes the server URL, user name or password. New credentials are checked first; then the account is active again and its queued event changes are retried. Send the ETag as If-Match (or *).
+      description: Renames the account, changes its default calendar, or (CalDAV) changes the server URL, user name or password. New credentials are checked first; then the account is active again and its queued event changes are retried. Send the revision as If-Match, quoted or not (r3 or "r3"), or * to overwrite.
       operationId: update-calendar-account
       parameters:
         - description: Calendar account id (cal_…).
@@ -4439,11 +5112,11 @@ paths:
             description: Calendar account id (cal_…).
             maxLength: 64
             type: string
-        - description: ETag of the revision being changed ("r<revision>"). Required for updates; * skips the check.
+        - description: Revision being changed, with or without quotes (r3 or "r3"; weak W/ tags are accepted). Required for updates; * skips the check.
           in: header
           name: If-Match
           schema:
-            description: ETag of the revision being changed ("r<revision>"). Required for updates; * skips the check.
+            description: Revision being changed, with or without quotes (r3 or "r3"; weak W/ tags are accepted). Required for updates; * skips the check.
             type: string
       requestBody:
         content:
@@ -4592,7 +5265,7 @@ paths:
       x-permission: settings.read
   /items:
     get:
-      description: "Searches the items you can see (yours and household items). Combine filter, q (full-text), view and near; results are paged with cursor/next_cursor. Use view=inbox for untriaged items, view=today for what is due or overdue. Filter expression (expr-lang syntax translated to SQL). Fields: title, body, status (open|in_progress|done|archived), source (user|mcp|pulse|telegram|api), visibility (private|household), owner, created_at, updated_at, due_at, start_at, end_at, completed_at, triaged_at, labels.<key>, tags and mentions (use \"x\" in tags), has_attachments, has_place, has_reminders, all_day. Operators: == != < <= > >= && || ! in, not in, contains, startsWith, endsWith, nil. Functions: now(), today(), me(), minutes(n), hours(n), days(n), weeks(n); dates compare with RFC 3339 or YYYY-MM-DD strings. Example: status != \"done\" && labels.project == \"home\" && due_at < today() + days(7)."
+      description: "Searches the items you can see (yours and household items). Combine filter, q (full-text), view (or folder: every view in a view folder) and near; results are paged with cursor/next_cursor. Use view=inbox for untriaged items, view=today for what is due or overdue. Filter expression (expr-lang syntax translated to SQL). Fields: title, body, status (open|in_progress|done|archived), source (user|mcp|pulse|telegram|api), visibility (private|household), owner, created_at, updated_at, due_at, start_at, end_at, completed_at, triaged_at, labels.<key>, tags and mentions (use \"x\" in tags), has_attachments, has_place, has_reminders, all_day. Operators: == != < <= > >= && || ! in, not in, contains, startsWith, endsWith, nil. Functions: now(), today(), me(), minutes(n), hours(n), days(n), weeks(n); dates compare with RFC 3339 or YYYY-MM-DD strings. Example: status != \"done\" && labels.project == \"home\" && due_at < today() + days(7)."
       operationId: list-items
       parameters:
         - description: Opaque cursor from a previous page's next_cursor.
@@ -4636,6 +5309,14 @@ paths:
           name: view
           schema:
             description: "View id or slug (inbox, today, upcoming, anytime or a custom view): applies its filter and, unless sort is given, its sort."
+            maxLength: 64
+            type: string
+        - description: "View folder id (vfd_…): items matching any view in this folder or its subfolders (at most 50 views), each listed once. Each view's filter is read as yours (me() is you). Not with view; the default sort is created_at:desc."
+          explode: false
+          in: query
+          name: folder
+          schema:
+            description: "View folder id (vfd_…): items matching any view in this folder or its subfolders (at most 50 views), each listed once. Each view's filter is read as yours (me() is you). Not with view; the default sort is created_at:desc."
             maxLength: 64
             type: string
         - description: "lat,lng,radius_m: only items with a place within the radius (at most 100000 m); sorted nearest first unless sort is given."
@@ -4793,7 +5474,7 @@ paths:
       x-permission: items.read
   /items/{id}:
     delete:
-      description: Permanently deletes the item and its attachments. Prefer completing (status done) or archiving (status archived).
+      description: Moves the item to its owner's trash. It disappears from lists, search, views, counts, reminders and calendars, and people it was shared with lose access; restore-item brings it back as it was. Items in the trash are deleted for good, with their attachments, after trash.retention (30 days by default), or at once with delete-forever or empty-trash. An item already in the trash is 409 item_trashed. Prefer completing (status done) or archiving (status archived).
       operationId: delete-item
       parameters:
         - description: Item id (itm_…).
@@ -4804,11 +5485,11 @@ paths:
             description: Item id (itm_…).
             maxLength: 64
             type: string
-        - description: ETag of the revision being changed ("r<revision>"). Required for updates; * skips the check.
+        - description: Revision being changed, with or without quotes (r3 or "r3"; weak W/ tags are accepted). Required for updates; * skips the check.
           in: header
           name: If-Match
           schema:
-            description: ETag of the revision being changed ("r<revision>"). Required for updates; * skips the check.
+            description: Revision being changed, with or without quotes (r3 or "r3"; weak W/ tags are accepted). Required for updates; * skips the check.
             type: string
       responses:
         "204":
@@ -4819,7 +5500,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
           description: Error
-      summary: Delete an item
+      summary: Delete an item (move it to the trash)
       tags:
         - Items
       x-mcp-class: destructive
@@ -4861,7 +5542,7 @@ paths:
       x-mcp-tool: get_item
       x-permission: items.read
     patch:
-      description: Changes only the fields you send. labels/tags/mentions replace the whole set; set_labels/unset_labels and add_tags/remove_tags change parts. Send null for due_at, start_at, end_at or place to clear it. status done completes the item. Send the ETag as If-Match (or * to overwrite).
+      description: Changes only the fields you send. labels/tags/mentions replace the whole set; set_labels/unset_labels and add_tags/remove_tags change parts. Send null for due_at, start_at, end_at or place to clear it. status done completes the item. Send the revision as If-Match, quoted or not (r3 or "r3"), or * to overwrite.
       operationId: update-item
       parameters:
         - description: Item id (itm_…).
@@ -4872,11 +5553,11 @@ paths:
             description: Item id (itm_…).
             maxLength: 64
             type: string
-        - description: ETag of the revision being changed ("r<revision>"). Required for updates; * skips the check.
+        - description: Revision being changed, with or without quotes (r3 or "r3"; weak W/ tags are accepted). Required for updates; * skips the check.
           in: header
           name: If-Match
           schema:
-            description: ETag of the revision being changed ("r<revision>"). Required for updates; * skips the check.
+            description: Revision being changed, with or without quotes (r3 or "r3"; weak W/ tags are accepted). Required for updates; * skips the check.
             type: string
       requestBody:
         content:
@@ -4920,11 +5601,11 @@ paths:
             description: Item id (itm_…).
             maxLength: 64
             type: string
-        - description: ETag of the revision being changed ("r<revision>"). Required for updates; * skips the check.
+        - description: Revision being changed, with or without quotes (r3 or "r3"; weak W/ tags are accepted). Required for updates; * skips the check.
           in: header
           name: If-Match
           schema:
-            description: ETag of the revision being changed ("r<revision>"). Required for updates; * skips the check.
+            description: Revision being changed, with or without quotes (r3 or "r3"; weak W/ tags are accepted). Required for updates; * skips the check.
             type: string
       responses:
         "200":
@@ -4962,11 +5643,11 @@ paths:
             description: Item id (itm_…).
             maxLength: 64
             type: string
-        - description: ETag of the revision being changed ("r<revision>"). Required for updates; * skips the check.
+        - description: Revision being changed, with or without quotes (r3 or "r3"; weak W/ tags are accepted). Required for updates; * skips the check.
           in: header
           name: If-Match
           schema:
-            description: ETag of the revision being changed ("r<revision>"). Required for updates; * skips the check.
+            description: Revision being changed, with or without quotes (r3 or "r3"; weak W/ tags are accepted). Required for updates; * skips the check.
             type: string
       requestBody:
         content:
@@ -5010,11 +5691,11 @@ paths:
             description: Item id (itm_…).
             maxLength: 64
             type: string
-        - description: ETag of the revision being changed ("r<revision>"). Required for updates; * skips the check.
+        - description: Revision being changed, with or without quotes (r3 or "r3"; weak W/ tags are accepted). Required for updates; * skips the check.
           in: header
           name: If-Match
           schema:
-            description: ETag of the revision being changed ("r<revision>"). Required for updates; * skips the check.
+            description: Revision being changed, with or without quotes (r3 or "r3"; weak W/ tags are accepted). Required for updates; * skips the check.
             type: string
       responses:
         "200":
@@ -5125,11 +5806,11 @@ paths:
             description: Item id (itm_…).
             maxLength: 64
             type: string
-        - description: ETag of the revision being changed ("r<revision>"). Required for updates; * skips the check.
+        - description: Revision being changed, with or without quotes (r3 or "r3"; weak W/ tags are accepted). Required for updates; * skips the check.
           in: header
           name: If-Match
           schema:
-            description: ETag of the revision being changed ("r<revision>"). Required for updates; * skips the check.
+            description: Revision being changed, with or without quotes (r3 or "r3"; weak W/ tags are accepted). Required for updates; * skips the check.
             type: string
       responses:
         "200":
@@ -5153,6 +5834,48 @@ paths:
         - Items
       x-mcp-class: write
       x-mcp-tool: reopen_item
+      x-permission: items.write
+  /items/{id}/restore:
+    post:
+      description: Puts a trashed item back exactly as it was. Its owner and whoever deleted it can restore it. Reminders whose time passed while it was in the trash are marked fired without a notification. An item that is not in the trash is 409 item_not_trashed.
+      operationId: restore-item
+      parameters:
+        - description: Item id (itm_…).
+          in: path
+          name: id
+          required: true
+          schema:
+            description: Item id (itm_…).
+            maxLength: 64
+            type: string
+        - description: Revision being changed, with or without quotes (r3 or "r3"; weak W/ tags are accepted). Required for updates; * skips the check.
+          in: header
+          name: If-Match
+          schema:
+            description: Revision being changed, with or without quotes (r3 or "r3"; weak W/ tags are accepted). Required for updates; * skips the check.
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Item"
+          description: OK
+          headers:
+            ETag:
+              schema:
+                type: string
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: Error
+      summary: Restore an item from the trash
+      tags:
+        - Trash
+      x-mcp-class: write
+      x-mcp-tool: restore_item
       x-permission: items.write
   /items/{id}/snooze:
     post:
@@ -5209,11 +5932,11 @@ paths:
             description: Item id (itm_…).
             maxLength: 64
             type: string
-        - description: ETag of the revision being changed ("r<revision>"). Required for updates; * skips the check.
+        - description: Revision being changed, with or without quotes (r3 or "r3"; weak W/ tags are accepted). Required for updates; * skips the check.
           in: header
           name: If-Match
           schema:
-            description: ETag of the revision being changed ("r<revision>"). Required for updates; * skips the check.
+            description: Revision being changed, with or without quotes (r3 or "r3"; weak W/ tags are accepted). Required for updates; * skips the check.
             type: string
       responses:
         "200":
@@ -5314,11 +6037,11 @@ paths:
             description: Label key or id.
             maxLength: 64
             type: string
-        - description: ETag of the revision being changed ("r<revision>"). Required for updates; * skips the check.
+        - description: Revision being changed, with or without quotes (r3 or "r3"; weak W/ tags are accepted). Required for updates; * skips the check.
           in: header
           name: If-Match
           schema:
-            description: ETag of the revision being changed ("r<revision>"). Required for updates; * skips the check.
+            description: Revision being changed, with or without quotes (r3 or "r3"; weak W/ tags are accepted). Required for updates; * skips the check.
             type: string
       responses:
         "204":
@@ -5371,7 +6094,7 @@ paths:
       x-mcp-tool: get_label_key
       x-permission: items.read
     put:
-      description: Replaces the name, type, icon, values and position. The key itself cannot change. Send the ETag as If-Match (or *).
+      description: Replaces the name, type, icon, values and position. The key itself cannot change. Send the revision as If-Match, quoted or not (r3 or "r3"), or * to overwrite.
       operationId: update-label-key
       parameters:
         - description: Label key or id.
@@ -5382,11 +6105,11 @@ paths:
             description: Label key or id.
             maxLength: 64
             type: string
-        - description: ETag of the revision being changed ("r<revision>"). Required for updates; * skips the check.
+        - description: Revision being changed, with or without quotes (r3 or "r3"; weak W/ tags are accepted). Required for updates; * skips the check.
           in: header
           name: If-Match
           schema:
-            description: ETag of the revision being changed ("r<revision>"). Required for updates; * skips the check.
+            description: Revision being changed, with or without quotes (r3 or "r3"; weak W/ tags are accepted). Required for updates; * skips the check.
             type: string
       requestBody:
         content:
@@ -5615,11 +6338,11 @@ paths:
       description: Turns Telegram and web push notifications on or off for you, and whether new reminders include the pulse channel by default (omit pulse to keep it). If-Match optional.
       operationId: update-notification-preferences
       parameters:
-        - description: ETag of the revision being changed ("r<revision>"). Required for updates; * skips the check.
+        - description: Revision being changed, with or without quotes (r3 or "r3"; weak W/ tags are accepted). Required for updates; * skips the check.
           in: header
           name: If-Match
           schema:
-            description: ETag of the revision being changed ("r<revision>"). Required for updates; * skips the check.
+            description: Revision being changed, with or without quotes (r3 or "r3"; weak W/ tags are accepted). Required for updates; * skips the check.
             type: string
       requestBody:
         content:
@@ -5693,6 +6416,372 @@ paths:
       x-mcp-class: write
       x-mcp-tool: act_on_notification
       x-permission: items.write
+  /oauth/clients:
+    get:
+      description: Every registered OAuth client (dynamic, metadata document and static), newest first. Secrets are never returned.
+      operationId: list-oauth-clients
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClientsOutBody"
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: Error
+      summary: List OAuth clients
+      tags:
+        - OAuth
+      x-permission: users.manage
+    post:
+      description: Registers an app an administrator trusts (shown as verified on the consent page). For a confidential client the server generates the client secret and returns it only now; it is stored as a hash. Users still consent to every connection.
+      operationId: create-oauth-client
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateInBody2"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OAuthClientCreated"
+          description: Created
+          headers:
+            ETag:
+              schema:
+                type: string
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: Error
+      summary: Create a static OAuth client
+      tags:
+        - OAuth
+      x-permission: users.manage
+      x-reauth: true
+  /oauth/clients/{id}:
+    delete:
+      description: Removes the client with every connection, token and pending request it has. Needs a recent sign-in.
+      operationId: delete-oauth-client
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            maxLength: 64
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: Error
+      summary: Delete an OAuth client
+      tags:
+        - OAuth
+      x-permission: users.manage
+      x-reauth: true
+    get:
+      description: Any kind of client, by its ocl_ id. Secrets are never returned.
+      operationId: get-oauth-client
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            maxLength: 64
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OAuthClient"
+          description: OK
+          headers:
+            ETag:
+              schema:
+                type: string
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: Error
+      summary: Get an OAuth client
+      tags:
+        - OAuth
+      x-permission: users.manage
+    patch:
+      description: Changes a static client's name, home page, redirect URIs or scopes; omitted fields stay. Whether it is confidential cannot change (create a new client instead). Changing redirect URIs or scopes drops the client's pending authorization requests. Dynamic and metadata document clients cannot be changed.
+      operationId: update-oauth-client
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            maxLength: 64
+            type: string
+        - description: Revision being changed, with or without quotes (r3 or "r3"; weak W/ tags are accepted). Required for updates; * skips the check.
+          in: header
+          name: If-Match
+          schema:
+            description: Revision being changed, with or without quotes (r3 or "r3"; weak W/ tags are accepted). Required for updates; * skips the check.
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateInBody1"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OAuthClient"
+          description: OK
+          headers:
+            ETag:
+              schema:
+                type: string
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: Error
+      summary: Update a static OAuth client
+      tags:
+        - OAuth
+      x-permission: users.manage
+      x-reauth: true
+  /oauth/clients/{id}/rotate-secret:
+    post:
+      description: Generates a new secret for a confidential static client and returns it only now; the old one stops working at once. Existing connections keep working. If-Match is optional.
+      operationId: rotate-oauth-client-secret
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            maxLength: 64
+            type: string
+        - description: Revision being changed, with or without quotes (r3 or "r3"; weak W/ tags are accepted). Required for updates; * skips the check.
+          in: header
+          name: If-Match
+          schema:
+            description: Revision being changed, with or without quotes (r3 or "r3"; weak W/ tags are accepted). Required for updates; * skips the check.
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OAuthClientCreated"
+          description: OK
+          headers:
+            ETag:
+              schema:
+                type: string
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: Error
+      summary: Rotate a static client's secret
+      tags:
+        - OAuth
+      x-permission: users.manage
+      x-reauth: true
+  /oauth/grants:
+    get:
+      description: Your active OAuth connections (grants), newest first.
+      operationId: list-oauth-grants
+      parameters:
+        - description: List every user's connected apps (needs users.manage).
+          explode: false
+          in: query
+          name: all
+          schema:
+            description: List every user's connected apps (needs users.manage).
+            type: boolean
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GrantsOutBody"
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: Error
+      summary: List connected apps
+      tags:
+        - OAuth
+      x-permission: tokens.manage
+  /oauth/grants/{id}:
+    delete:
+      description: Revokes the grant and its tokens at once; the app's next call fails and it must be connected again. Administrators (users.manage) may disconnect any user's app.
+      operationId: revoke-oauth-grant
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            maxLength: 64
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: Error
+      summary: Disconnect an app
+      tags:
+        - OAuth
+      x-permission: tokens.manage
+  /oauth/requests/{id}:
+    get:
+      description: For the consent page. The first view binds the request to the signed-in user; nobody else can see or decide it. Expired or decided requests answer 410 oauth_request_gone. Browser sessions only.
+      operationId: get-oauth-request
+      parameters:
+        - description: The request id from the consent page URL (/connect?request=…).
+          in: path
+          name: id
+          required: true
+          schema:
+            description: The request id from the consent page URL (/connect?request=…).
+            maxLength: 128
+            minLength: 1
+            type: string
+        - description: Set by /oauth/authorize; ties the request to the browser that started it.
+          in: cookie
+          name: orbit_oauth_req
+          schema:
+            description: Set by /oauth/authorize; ties the request to the browser that started it.
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OAuthConsent"
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: Error
+      summary: Show an app's connection request
+      tags:
+        - OAuth
+      x-permission: tokens.manage
+  /oauth/requests/{id}/approve:
+    post:
+      description: Grants the chosen permissions and returns where to send the browser, with a single-use authorization code. Needs a recent sign-in. Each approval creates a new connection; the chosen permissions are pre-selected next time.
+      operationId: approve-oauth-request
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            maxLength: 128
+            minLength: 1
+            type: string
+        - in: cookie
+          name: orbit_oauth_req
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApproveInBody"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OAuthRedirect"
+          description: OK
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: Error
+      summary: Connect the app
+      tags:
+        - OAuth
+      x-permission: tokens.manage
+      x-reauth: true
+  /oauth/requests/{id}/deny:
+    post:
+      description: The app is told access_denied.
+      operationId: deny-oauth-request
+      parameters:
+        - description: The request id from the consent page URL (/connect?request=…).
+          in: path
+          name: id
+          required: true
+          schema:
+            description: The request id from the consent page URL (/connect?request=…).
+            maxLength: 128
+            minLength: 1
+            type: string
+        - description: Set by /oauth/authorize; ties the request to the browser that started it.
+          in: cookie
+          name: orbit_oauth_req
+          schema:
+            description: Set by /oauth/authorize; ties the request to the browser that started it.
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OAuthRedirect"
+          description: OK
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: Error
+      summary: Refuse the app
+      tags:
+        - OAuth
+      x-permission: tokens.manage
   /people:
     get:
       description: "Everyone you can @mention: each user's person and the webhook personas, humans first. Mention a handle in an item (@handle in the text or the mentions field) to share the item with that user and notify them, or to send it to a persona. A webhook persona is a non-human handle (e.g. @home-bot): when an item newly mentions it, and the item matches its when filter, Orbit POSTs the full item as signed JSON to its URL (see docs/guides/webhooks.md). "
@@ -5770,14 +6859,14 @@ paths:
       x-permission: automations.manage
   /people/me:
     patch:
-      description: Changes your handle, display name, colour or icon. Send the ETag as If-Match (or *).
+      description: Changes your handle, display name, colour or icon. Send the revision as If-Match, quoted or not (r3 or "r3"), or * to overwrite.
       operationId: update-my-person
       parameters:
-        - description: ETag of the revision being changed ("r<revision>"). Required for updates; * skips the check.
+        - description: Revision being changed, with or without quotes (r3 or "r3"; weak W/ tags are accepted). Required for updates; * skips the check.
           in: header
           name: If-Match
           schema:
-            description: ETag of the revision being changed ("r<revision>"). Required for updates; * skips the check.
+            description: Revision being changed, with or without quotes (r3 or "r3"; weak W/ tags are accepted). Required for updates; * skips the check.
             type: string
       requestBody:
         content:
@@ -5821,11 +6910,11 @@ paths:
             description: Person id or handle.
             maxLength: 64
             type: string
-        - description: ETag of the revision being changed ("r<revision>"). Required for updates; * skips the check.
+        - description: Revision being changed, with or without quotes (r3 or "r3"; weak W/ tags are accepted). Required for updates; * skips the check.
           in: header
           name: If-Match
           schema:
-            description: ETag of the revision being changed ("r<revision>"). Required for updates; * skips the check.
+            description: Revision being changed, with or without quotes (r3 or "r3"; weak W/ tags are accepted). Required for updates; * skips the check.
             type: string
       responses:
         "204":
@@ -5878,7 +6967,7 @@ paths:
       x-mcp-tool: get_person
       x-permission: items.read
     patch:
-      description: Changes only the fields you send. url, enabled, when and headers apply to webhook personas; headers replaces every static header. Mentions written with the old handle keep their access until the item is next saved. Send the ETag as If-Match (or *).
+      description: Changes only the fields you send. url, enabled, when and headers apply to webhook personas; headers replaces every static header. Mentions written with the old handle keep their access until the item is next saved. Send the revision as If-Match, quoted or not (r3 or "r3"), or * to overwrite.
       operationId: update-person
       parameters:
         - description: Person id or handle.
@@ -5889,11 +6978,11 @@ paths:
             description: Person id or handle.
             maxLength: 64
             type: string
-        - description: ETag of the revision being changed ("r<revision>"). Required for updates; * skips the check.
+        - description: Revision being changed, with or without quotes (r3 or "r3"; weak W/ tags are accepted). Required for updates; * skips the check.
           in: header
           name: If-Match
           schema:
-            description: ETag of the revision being changed ("r<revision>"). Required for updates; * skips the check.
+            description: Revision being changed, with or without quotes (r3 or "r3"; weak W/ tags are accepted). Required for updates; * skips the check.
             type: string
       requestBody:
         content:
@@ -5977,11 +7066,11 @@ paths:
             description: Person id or handle.
             maxLength: 64
             type: string
-        - description: ETag of the revision being changed ("r<revision>"). Required for updates; * skips the check.
+        - description: Revision being changed, with or without quotes (r3 or "r3"; weak W/ tags are accepted). Required for updates; * skips the check.
           in: header
           name: If-Match
           schema:
-            description: ETag of the revision being changed ("r<revision>"). Required for updates; * skips the check.
+            description: Revision being changed, with or without quotes (r3 or "r3"; weak W/ tags are accepted). Required for updates; * skips the check.
             type: string
       responses:
         "200":
@@ -6235,11 +7324,11 @@ paths:
             description: Rule id (rul_…).
             maxLength: 64
             type: string
-        - description: ETag of the revision being changed ("r<revision>"). Required for updates; * skips the check.
+        - description: Revision being changed, with or without quotes (r3 or "r3"; weak W/ tags are accepted). Required for updates; * skips the check.
           in: header
           name: If-Match
           schema:
-            description: ETag of the revision being changed ("r<revision>"). Required for updates; * skips the check.
+            description: Revision being changed, with or without quotes (r3 or "r3"; weak W/ tags are accepted). Required for updates; * skips the check.
             type: string
       responses:
         "204":
@@ -6292,7 +7381,7 @@ paths:
       x-mcp-tool: get_pulse_rule
       x-permission: automations.manage
     put:
-      description: Replaces the whole rule (send every field; enabled defaults to true). Expressions are compiled as on create. Send the ETag as If-Match (or *). A changed subject moves the rule to another durable consumer, which starts with new events.
+      description: Replaces the whole rule (send every field; enabled defaults to true). Expressions are compiled as on create. Send the revision as If-Match, quoted or not (r3 or "r3"), or * to overwrite. A changed subject moves the rule to another durable consumer, which starts with new events.
       operationId: update-pulse-rule
       parameters:
         - description: Rule id (rul_…).
@@ -6303,11 +7392,11 @@ paths:
             description: Rule id (rul_…).
             maxLength: 64
             type: string
-        - description: ETag of the revision being changed ("r<revision>"). Required for updates; * skips the check.
+        - description: Revision being changed, with or without quotes (r3 or "r3"; weak W/ tags are accepted). Required for updates; * skips the check.
           in: header
           name: If-Match
           schema:
-            description: ETag of the revision being changed ("r<revision>"). Required for updates; * skips the check.
+            description: Revision being changed, with or without quotes (r3 or "r3"; weak W/ tags are accepted). Required for updates; * skips the check.
             type: string
       requestBody:
         content:
@@ -6474,11 +7563,11 @@ paths:
             description: Reminder id (rem_…).
             maxLength: 64
             type: string
-        - description: ETag of the revision being changed ("r<revision>"). Required for updates; * skips the check.
+        - description: Revision being changed, with or without quotes (r3 or "r3"; weak W/ tags are accepted). Required for updates; * skips the check.
           in: header
           name: If-Match
           schema:
-            description: ETag of the revision being changed ("r<revision>"). Required for updates; * skips the check.
+            description: Revision being changed, with or without quotes (r3 or "r3"; weak W/ tags are accepted). Required for updates; * skips the check.
             type: string
       responses:
         "204":
@@ -6542,11 +7631,11 @@ paths:
             description: Reminder id (rem_…).
             maxLength: 64
             type: string
-        - description: ETag of the revision being changed ("r<revision>"). Required for updates; * skips the check.
+        - description: Revision being changed, with or without quotes (r3 or "r3"; weak W/ tags are accepted). Required for updates; * skips the check.
           in: header
           name: If-Match
           schema:
-            description: ETag of the revision being changed ("r<revision>"). Required for updates; * skips the check.
+            description: Revision being changed, with or without quotes (r3 or "r3"; weak W/ tags are accepted). Required for updates; * skips the check.
             type: string
       requestBody:
         content:
@@ -6590,11 +7679,11 @@ paths:
             description: Reminder id (rem_…).
             maxLength: 64
             type: string
-        - description: ETag of the revision being changed ("r<revision>"). Required for updates; * skips the check.
+        - description: Revision being changed, with or without quotes (r3 or "r3"; weak W/ tags are accepted). Required for updates; * skips the check.
           in: header
           name: If-Match
           schema:
-            description: ETag of the revision being changed ("r<revision>"). Required for updates; * skips the check.
+            description: Revision being changed, with or without quotes (r3 or "r3"; weak W/ tags are accepted). Required for updates; * skips the check.
             type: string
       requestBody:
         content:
@@ -6892,6 +7981,105 @@ paths:
       tags:
         - API tokens
       x-permission: tokens.manage
+  /trash:
+    delete:
+      description: Permanently deletes every item in your trash, with their attachments. It cannot be undone.
+      operationId: empty-trash
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmptyOutBody"
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: Error
+      summary: Empty your trash
+      tags:
+        - Trash
+      x-mcp-class: destructive
+      x-mcp-tool: empty_trash
+      x-permission: items.write
+    get:
+      description: The trashed items you own or deleted yourself, most recently deleted first, with trashed_at and purge_at (when the item is deleted for good). Items in the trash appear nowhere else except get-item.
+      operationId: list-trash
+      parameters:
+        - description: Opaque cursor from a previous page's next_cursor.
+          explode: false
+          in: query
+          name: cursor
+          schema:
+            description: Opaque cursor from a previous page's next_cursor.
+            maxLength: 512
+            type: string
+        - description: Maximum items to return.
+          explode: false
+          in: query
+          name: limit
+          schema:
+            default: 50
+            description: Maximum items to return.
+            format: int64
+            maximum: 500
+            minimum: 1
+            type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListOutBody2"
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: Error
+      summary: List the items in your trash
+      tags:
+        - Trash
+      x-mcp-class: read
+      x-mcp-tool: list_trash
+      x-permission: items.read
+  /trash/{id}:
+    delete:
+      description: "Permanently deletes one of your own trashed items and its attachments. Only the owner can, not whoever deleted it. It cannot be undone. An item that is not in the trash is 409 item_not_trashed: delete it (delete-item) first."
+      operationId: delete-forever
+      parameters:
+        - description: Item id (itm_…).
+          in: path
+          name: id
+          required: true
+          schema:
+            description: Item id (itm_…).
+            maxLength: 64
+            type: string
+        - description: Revision being changed, with or without quotes (r3 or "r3"; weak W/ tags are accepted). Required for updates; * skips the check.
+          in: header
+          name: If-Match
+          schema:
+            description: Revision being changed, with or without quotes (r3 or "r3"; weak W/ tags are accepted). Required for updates; * skips the check.
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: Error
+      summary: Delete a trashed item for good
+      tags:
+        - Trash
+      x-mcp-class: destructive
+      x-mcp-tool: delete_forever
+      x-permission: items.write
   /users:
     get:
       operationId: list-users
@@ -7006,11 +8194,11 @@ paths:
           schema:
             maxLength: 64
             type: string
-        - description: ETag of the revision being changed ("r<revision>"). Required for updates; * skips the check.
+        - description: Revision being changed, with or without quotes (r3 or "r3"; weak W/ tags are accepted). Required for updates; * skips the check.
           in: header
           name: If-Match
           schema:
-            description: ETag of the revision being changed ("r<revision>"). Required for updates; * skips the check.
+            description: Revision being changed, with or without quotes (r3 or "r3"; weak W/ tags are accepted). Required for updates; * skips the check.
             type: string
       requestBody:
         content:
@@ -7040,10 +8228,201 @@ paths:
         - Users
       x-permission: users.manage
       x-reauth: true
+  /view-folders:
+    get:
+      description: "Your folders of views, flat, in tree order (each folder followed by its subfolders). Every folder has parent_id, depth (1 at the top level) and view_count (views directly inside you can see). A folder shared_with other users shares every view and folder inside it with them, read-only. Folders shared with you are included: the top one of each share has share_root true and sits where you placed it (the top level until you do); below it you see the owner's folders as they arranged them. Views carry folder_id; list_views folder=… lists one folder's views; find_items folder=… lists the items of every view in a folder."
+      operationId: list-view-folders
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ItemsBodyFolderBody"
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: Error
+      summary: List view folders
+      tags:
+        - Views
+      x-mcp-class: read
+      x-mcp-tool: list_view_folders
+      x-permission: items.read
+    post:
+      description: Creates a folder for your views, last among its siblings. parent_id nests it in another of your folders (at most 4 levels, 200 folders; 422 folder_not_yours inside a folder shared with you); omit it for the top level. shared_with lists user ids who then see the folder and every view and folder inside it (read-only). A folder created inside a shared folder is shared with its people too.
+      operationId: create-view-folder
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FolderInput"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Folder"
+          description: Created
+          headers:
+            ETag:
+              schema:
+                type: string
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: Error
+      summary: Create a view folder
+      tags:
+        - Views
+      x-mcp-class: write
+      x-mcp-tool: create_view_folder
+      x-permission: items.write
+  /view-folders/{id}:
+    delete:
+      description: "Deletes a folder. By default it never deletes views: its subfolders and views move to the folder's parent, after what is already there. With delete_views=true it permanently deletes the folder, its subfolders and your views inside them (422 folder_too_large above 200 views); views shared with you and shared folders you placed there are only moved to the parent. If the folder was shared, the people it was shared with lose it and any deleted views. Only the owner deletes a folder (409 otherwise). Returns the ids deleted and moved."
+      operationId: delete-view-folder
+      parameters:
+        - description: View folder id.
+          in: path
+          name: id
+          required: true
+          schema:
+            description: View folder id.
+            maxLength: 64
+            type: string
+        - description: Revision being changed, with or without quotes (r3 or "r3"; weak W/ tags are accepted). Required for updates; * skips the check.
+          in: header
+          name: If-Match
+          schema:
+            description: Revision being changed, with or without quotes (r3 or "r3"; weak W/ tags are accepted). Required for updates; * skips the check.
+            type: string
+        - description: Also delete the folders inside it and your views in any of them (at most 200 views). Views shared with you and shared folders you placed inside are only moved to the parent.
+          explode: false
+          in: query
+          name: delete_views
+          schema:
+            description: Also delete the folders inside it and your views in any of them (at most 200 views). Views shared with you and shared folders you placed inside are only moved to the parent.
+            type: boolean
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FolderDeleted"
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: Error
+      summary: Delete a view folder
+      tags:
+        - Views
+      x-mcp-class: destructive
+      x-mcp-tool: delete_view_folder
+      x-permission: items.write
+    get:
+      description: Returns one folder with its path (the folders above it in your tree, top level first) and, for its owner, subtree counts of what is inside it at any depth (folders, own_views, other_views, shared_out_views).
+      operationId: get-view-folder
+      parameters:
+        - description: View folder id (vfd_…).
+          in: path
+          name: id
+          required: true
+          schema:
+            description: View folder id (vfd_…).
+            maxLength: 64
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Folder"
+          description: OK
+          headers:
+            ETag:
+              schema:
+                type: string
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: Error
+      summary: Get a view folder
+      tags:
+        - Views
+      x-mcp-class: read
+      x-mcp-tool: get_view_folder
+      x-permission: items.read
+    put:
+      description: Replaces name, icon, description and shared_with. An omitted parent_id or position keeps the folder where it is; parent_id "" moves it to the top level and another folder id moves it last into that folder (422 folder_cycle into itself or below, folder_too_deep past 4 levels). Moving a folder into a shared folder shares it, and everything inside it, with that folder's people; moving it out stops that. Only the owner changes a folder (409 otherwise); on a shared folder with share_root you may change only parent_id (one of your own folders) and position, for you only. Send the revision as If-Match, quoted or not, or * to overwrite.
+      operationId: update-view-folder
+      parameters:
+        - description: View folder id.
+          in: path
+          name: id
+          required: true
+          schema:
+            description: View folder id.
+            maxLength: 64
+            type: string
+        - description: Revision being changed, with or without quotes (r3 or "r3"; weak W/ tags are accepted). Required for updates; * skips the check.
+          in: header
+          name: If-Match
+          schema:
+            description: Revision being changed, with or without quotes (r3 or "r3"; weak W/ tags are accepted). Required for updates; * skips the check.
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FolderInput"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Folder"
+          description: OK
+          headers:
+            ETag:
+              schema:
+                type: string
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: Error
+      summary: Replace a view folder
+      tags:
+        - Views
+      x-mcp-class: write
+      x-mcp-tool: update_view_folder
+      x-permission: items.write
   /views:
     get:
       description: "Saved views you can see: the built-in inbox, today, upcoming and anytime first, then custom views by position. Each has a filter, layout and item_count. Pass a view's slug to find_items (view=…) to list its items."
       operationId: list-views
+      parameters:
+        - description: "List only the views directly in this folder: a view folder id (vfd_…), or root for the top level."
+          explode: false
+          in: query
+          name: folder
+          schema:
+            description: "List only the views directly in this folder: a view folder id (vfd_…), or root for the top level."
+            maxLength: 64
+            type: string
       responses:
         "200":
           content:
@@ -7064,7 +8443,7 @@ paths:
       x-mcp-tool: list_views
       x-permission: items.read
     post:
-      description: Saves a filter as a named view owned by you. The filter uses the same language as find_items and is validated; use validate_filter first to check it. shared_with lists user ids who may also see the view.
+      description: Saves a filter as a named view owned by you. The filter uses the same language as find_items and is validated; use validate_filter first to check it. shared_with lists user ids who may also see the view. folder_id files it in one of your view folders (last there); omit it for the top level.
       operationId: create-view
       requestBody:
         content:
@@ -7095,9 +8474,38 @@ paths:
       x-mcp-class: write
       x-mcp-tool: create_view
       x-permission: items.write
+  /views/arrange:
+    put:
+      description: "Makes the listed folders and views the children of one folder (folder_id; omit it for the top level) in this order, positions 1..n for each kind, moving any that were elsewhere. This is how to move things between folders and reorder them in one call: it is atomic. Siblings you do not list follow the listed ones (listed first, then unlisted siblings by position and name), so no two share a position. Your own views and folders move for everyone, and moving them into a shared folder shares them with that folder's people (moving them out stops that); views shared with you and shared folders with share_root are filed for you only. folder_id must be your own folder or the top level, and what is inside a folder shared with you cannot be moved (422 folder_not_yours). Built-in views cannot be listed. 422 folder_cycle / folder_too_deep as update_view_folder. Returns every view and folder, as list_views and list_view_folders."
+      operationId: arrange-views
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ArrangeInBody"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Arranged"
+          description: OK
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+          description: Error
+      summary: Arrange folders and views
+      tags:
+        - Views
+      x-mcp-class: write
+      x-mcp-tool: arrange_views
+      x-permission: items.write
   /views/order:
     put:
-      description: Places the listed custom views in this order (positions 1..n). Your own views move for everyone who sees them; views shared with you move for you only. Built-in views always come first and cannot be listed. Returns every view, as list-views.
+      description: "Places the listed custom views in this order (positions 1..n). Your own views move for everyone who sees them; views shared with you move for you only. Views inside a folder shared with you keep their owner's order: they are skipped without an error (arrange-views refuses them with 422 folder_not_yours, because it names a target). Built-in views always come first and cannot be listed. Returns every view, as list-views."
       operationId: order-views
       requestBody:
         content:
@@ -7137,11 +8545,11 @@ paths:
             description: View id or slug.
             maxLength: 64
             type: string
-        - description: ETag of the revision being changed ("r<revision>"). Required for updates; * skips the check.
+        - description: Revision being changed, with or without quotes (r3 or "r3"; weak W/ tags are accepted). Required for updates; * skips the check.
           in: header
           name: If-Match
           schema:
-            description: ETag of the revision being changed ("r<revision>"). Required for updates; * skips the check.
+            description: Revision being changed, with or without quotes (r3 or "r3"; weak W/ tags are accepted). Required for updates; * skips the check.
             type: string
       responses:
         "204":
@@ -7194,7 +8602,7 @@ paths:
       x-mcp-tool: get_view
       x-permission: items.read
     put:
-      description: Replaces every editable field. Built-in views keep their slug; on them your layout, group_by, sort, visible_fields and options are saved for you only (personalized), while name, icon, description, filter and position change for everyone. Only the owner changes a custom view. Send the ETag as If-Match (or *).
+      description: Replaces every editable field. Built-in views keep their slug; on them your layout, group_by, sort, visible_fields and options are saved for you only (personalized), while name, icon, description, filter and position change for everyone. Only the owner changes a custom view; on a view shared with you only folder_id (one of your own folders) and position may differ, and they change for you only. An omitted folder_id keeps the view in its folder; "" moves it to the top level. Send the revision as If-Match, quoted or not (r3 or "r3"), or * to overwrite.
       operationId: update-view
       parameters:
         - description: View id or slug.
@@ -7205,11 +8613,11 @@ paths:
             description: View id or slug.
             maxLength: 64
             type: string
-        - description: ETag of the revision being changed ("r<revision>"). Required for updates; * skips the check.
+        - description: Revision being changed, with or without quotes (r3 or "r3"; weak W/ tags are accepted). Required for updates; * skips the check.
           in: header
           name: If-Match
           schema:
-            description: ETag of the revision being changed ("r<revision>"). Required for updates; * skips the check.
+            description: Revision being changed, with or without quotes (r3 or "r3"; weak W/ tags are accepted). Required for updates; * skips the check.
             type: string
       requestBody:
         content:

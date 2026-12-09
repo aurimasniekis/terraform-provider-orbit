@@ -296,6 +296,55 @@ resource "orbit_view" "loose" {
 	})
 }
 
+// Moving an existing view and an existing folder into a folder created in the
+// same apply: their folder_id / parent_id are unknown at plan time.
+func TestAccViewFolderMoveIntoNew(t *testing.T) {
+	accOnly(t)
+	cfg := func(withDest bool) string {
+		dest, folderID, parentID := "", "", ""
+		if withDest {
+			dest = `resource "orbit_view_folder" "dest" {
+  name = "Acc Dest"
+}`
+			folderID = "folder_id = orbit_view_folder.dest.id"
+			parentID = "parent_id = orbit_view_folder.dest.id"
+		}
+		return fmt.Sprintf(`
+%s
+
+resource "orbit_view_folder" "mover" {
+  name = "Acc Mover"
+  %s
+}
+
+resource "orbit_view" "mover" {
+  slug = "acc-mover"
+  name = "Acc mover"
+  %s
+}
+`, dest, parentID, folderID)
+	}
+	resource.Test(t, resource.TestCase{
+		ProtoV6ProviderFactories: protoV6,
+		Steps: []resource.TestStep{
+			{Config: cfg(false)},
+			{
+				Config: cfg(true),
+				ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
+					plancheck.ExpectResourceAction("orbit_view.mover", plancheck.ResourceActionUpdate),
+					plancheck.ExpectResourceAction("orbit_view_folder.mover", plancheck.ResourceActionUpdate),
+					plancheck.ExpectUnknownValue("orbit_view.mover", tfjsonpath.New("position")),
+					plancheck.ExpectUnknownValue("orbit_view_folder.mover", tfjsonpath.New("position")),
+				}},
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttrPair("orbit_view.mover", "folder_id", "orbit_view_folder.dest", "id"),
+					resource.TestCheckResourceAttrPair("orbit_view_folder.mover", "parent_id", "orbit_view_folder.dest", "id"),
+				),
+			},
+		},
+	})
+}
+
 func TestAccViewFolderDataSources(t *testing.T) {
 	accOnly(t)
 	resource.Test(t, resource.TestCase{

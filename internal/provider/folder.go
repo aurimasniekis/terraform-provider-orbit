@@ -71,7 +71,7 @@ func (r *folderResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 				Validators: []validator.String{stringvalidator.LengthAtMost(500)}, MarkdownDescription: "Free-text description."},
 			"parent_id": schema.StringAttribute{Optional: true,
 				Validators:          []validator.String{stringvalidator.RegexMatches(folderIDRE, "must be a view folder id (vfd_…)")},
-				MarkdownDescription: "The folder this one is in (`vfd_…`). Leave out for the top level. Moving a folder into a shared folder shares it with that folder's people."},
+				MarkdownDescription: "The folder this one is in (`vfd_…`). Leave out for the top level: unlike `orbit_view.folder_id`, this is always managed, so removing it moves the folder to the top level. Moving a folder into a shared folder shares it with that folder's people."},
 			"position": schema.Int64Attribute{Optional: true, Computed: true,
 				PlanModifiers:       []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
 				Validators:          []validator.Int64{int64validator.AtLeast(0)},
@@ -88,7 +88,8 @@ func (r *folderResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 }
 
 // ModifyPlan plans a new position for a folder that moves to another parent
-// without a configured position: the server puts it last.
+// (or to a parent not known until apply) without a configured position:
+// the server puts it last.
 func (r *folderResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
 	if req.Plan.Raw.IsNull() || req.State.Raw.IsNull() {
 		return
@@ -101,7 +102,7 @@ func (r *folderResource) ModifyPlan(ctx context.Context, req resource.ModifyPlan
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	if cfgPos.IsNull() && !plan.ParentID.IsUnknown() && plan.ParentID.ValueString() != state.ParentID.ValueString() {
+	if cfgPos.IsNull() && (plan.ParentID.IsUnknown() || plan.ParentID.ValueString() != state.ParentID.ValueString()) {
 		resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root("position"), types.Int64Unknown())...)
 	}
 }

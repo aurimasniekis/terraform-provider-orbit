@@ -87,7 +87,7 @@ func (r *oauthClientResource) Schema(_ context.Context, _ resource.SchemaRequest
 				Validators:    []validator.Set{setvalidator.SizeBetween(1, 16)},
 				MarkdownDescription: "Permissions the client may be granted, within the server's `mcp.oauth.scopes`; must include `items.read`. " +
 					"When left out, Orbit stores a snapshot of `mcp.oauth.scopes` as it is at creation, so later additions to that list are not " +
-					"picked up: set `scopes` to add them. Narrowing applies to existing connections at their next call."},
+					"picked up: set `scopes` to add them. Removing `scopes` from the configuration later keeps the last list (it does not reset to the server default). Narrowing applies to existing connections at their next call."},
 			"token_endpoint_auth_method": schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("none"),
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
 				Validators:          []validator.String{stringvalidator.OneOf(oauthAuthMethods...)},

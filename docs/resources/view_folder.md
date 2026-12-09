@@ -53,7 +53,7 @@ resource "orbit_view" "groceries" {
 
 - `description` (String) Free-text description.
 - `icon` (String) Lucide icon name, e.g. `home`. Empty shows a folder.
-- `parent_id` (String) The folder this one is in (`vfd_…`). Leave out for the top level. Moving a folder into a shared folder shares it with that folder's people.
+- `parent_id` (String) The folder this one is in (`vfd_…`). Leave out for the top level: unlike `orbit_view.folder_id`, this is always managed, so removing it moves the folder to the top level. Moving a folder into a shared folder shares it with that folder's people.
 - `position` (Number) Order among the folders with the same parent. New and moved folders go last unless a position is given.
 - `shared_with` (Set of String) User ids (`usr_…`) that see the folder and everything inside it, read-only.
 

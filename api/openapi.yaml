@@ -2143,6 +2143,9 @@ components:
           items:
             type: string
           type: array
+        has_pending_request:
+          description: A connection request for this client is waiting for a decision. Listing only.
+          type: boolean
         id:
           type: string
         kind:
@@ -2214,6 +2217,9 @@ components:
           items:
             type: string
           type: array
+        has_pending_request:
+          description: A connection request for this client is waiting for a decision. Listing only.
+          type: boolean
         id:
           type: string
         kind:

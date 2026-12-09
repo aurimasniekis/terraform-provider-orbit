@@ -63,7 +63,7 @@ output "dashboard_client_secret" {
 
 - `client_uri` (String) The app's home page. Shown as a host, never fetched.
 - `rotate` (Map of String) Arbitrary values; any change rotates the client secret (like `keepers`). Confidential clients only.
-- `scopes` (Set of String) Permissions the client may be granted, within the server's `mcp.oauth.scopes`; must include `items.read`. When left out, Orbit stores a snapshot of `mcp.oauth.scopes` as it is at creation, so later additions to that list are not picked up: set `scopes` to add them. Narrowing applies to existing connections at their next call.
+- `scopes` (Set of String) Permissions the client may be granted, within the server's `mcp.oauth.scopes`; must include `items.read`. When left out, Orbit stores a snapshot of `mcp.oauth.scopes` as it is at creation, so later additions to that list are not picked up: set `scopes` to add them. Removing `scopes` from the configuration later keeps the last list (it does not reset to the server default). Narrowing applies to existing connections at their next call.
 - `token_endpoint_auth_method` (String) `none` (default) makes a public client; `client_secret_basic` or `client_secret_post` a confidential one with a secret. Cannot change: a new value replaces the client.
 
 ### Read-Only

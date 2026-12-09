@@ -209,7 +209,9 @@ func (r *viewResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRe
 		if resp.Diagnostics.HasError() {
 			return
 		}
-		if !cfgFolder.IsNull() && !cfgFolder.IsUnknown() && cfgFolder.ValueString() != state.FolderID.ValueString() && cfgPosition.IsNull() {
+		// An unknown folder (created in this apply) is a move as far as the plan can tell.
+		moves := cfgFolder.IsUnknown() || (!cfgFolder.IsNull() && cfgFolder.ValueString() != state.FolderID.ValueString())
+		if moves && cfgPosition.IsNull() {
 			resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root("position"), types.Int64Unknown())...)
 		}
 	}
@@ -359,6 +361,10 @@ func (r *viewResource) Update(ctx context.Context, req resource.UpdateRequest, r
 	}
 	var folder types.String
 	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("folder_id"), &folder)...)
+	if folder.ValueString() == "" && !folder.IsNull() && !folder.IsUnknown() && state.FolderID.IsNull() {
+		// "" on a view already at the top level (e.g. right after import): nothing to move.
+		folder = types.StringNull()
+	}
 	in := plan.input(ctx, &resp.Diagnostics, folder)
 	if resp.Diagnostics.HasError() {
 		return

@@ -58,21 +58,21 @@ check "nothing_overdue_for_a_week" {
 
 Read-Only:
 
-- `completed_at` (String) Completion time, or null.
-- `created_at` (String) Creation time.
+- `completed_at` (String) Completion time (RFC 3339), or null.
+- `created_at` (String) Creation time (RFC 3339).
 - `due_at` (String) Due time (RFC 3339), or null.
-- `end_at` (String) End time, or null.
+- `end_at` (String) End time (RFC 3339), or null.
 - `id` (String) Item id (`itm_…`).
 - `labels` (Map of String) Labels (key → value).
 - `links` (Attributes List) URLs in the title and notes (up to 10) with their cached previews; title, site and image are empty until a preview is cached. (see [below for nested schema](#nestedatt--items--links))
 - `mentions` (List of String) Handles in the item's mentions field.
 - `owner_id` (String) Owner user id.
 - `source` (String) `user`, `mcp`, `pulse`, `telegram` or `api`.
-- `start_at` (String) Start time, or null.
+- `start_at` (String) Start time (RFC 3339), or null.
 - `status` (String) `open`, `in_progress`, `done` or `archived`.
 - `tags` (List of String) Tags.
 - `title` (String) Title.
-- `updated_at` (String) Last change.
+- `updated_at` (String) Time of the last change (RFC 3339).
 - `visibility` (String) `private` or `household`.
 
 <a id="nestedatt--items--links"></a>

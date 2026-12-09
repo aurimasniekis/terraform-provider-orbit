@@ -59,7 +59,7 @@ Read-Only:
 
 Read-Only:
 
-- `connected` (Boolean) The last result of the outbox drain.
+- `connected` (Boolean) Whether the connection to Pulse is up and the last outbox drain succeeded.
 - `enabled` (Boolean) Whether publishing to Pulse is enabled.
 
 

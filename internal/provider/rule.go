@@ -136,7 +136,7 @@ func (r *ruleResource) Schema(_ context.Context, _ resource.SchemaRequest, resp 
 			"is compiled by the server at plan time (with a dry run that writes nothing); problems are reported on the attribute with " +
 			"their position. Rules belong to their creator. Needs `automations.manage`.",
 		Attributes: map[string]schema.Attribute{
-			"id": idAttr(),
+			"id": idAttr("Rule id (`rul_…`). Assigned by Orbit."),
 			"name": schema.StringAttribute{Required: true,
 				Validators: []validator.String{stringvalidator.LengthBetween(1, 100),
 					stringvalidator.RegexMatches(trimmedRE, "must not start or end with whitespace")},

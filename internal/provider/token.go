@@ -62,7 +62,7 @@ func (r *tokenResource) Schema(_ context.Context, _ resource.SchemaRequest, resp
 			"The token value is shown by Orbit only once. It is kept in state as the sensitive `token`; protect the state accordingly " +
 			"(encrypted remote backend, restricted access) and prefer `expires_at`.",
 		Attributes: map[string]schema.Attribute{
-			"id": idAttr(),
+			"id": idAttr("Token id (`tok_…`). Assigned by Orbit; it is not the token value."),
 			"name": schema.StringAttribute{Required: true, PlanModifiers: replStr,
 				Validators: []validator.String{stringvalidator.LengthBetween(1, 100),
 					stringvalidator.RegexMatches(trimmedRE, "must not start or end with whitespace")},

@@ -140,7 +140,7 @@ func (r *personResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 			"returns only their names (`header_names`), so a change of names is detected, but a value changed in the app is not: bump " +
 			"`headers_wo_version` to send the values again. Human people (one per user) are not managed here.",
 		Attributes: map[string]schema.Attribute{
-			"id": idAttr(),
+			"id": idAttr("Person id (`per_…`). Assigned by Orbit."),
 			"handle": schema.StringAttribute{Required: true,
 				Validators: []validator.String{
 					stringvalidator.RegexMatches(handleRE, "use 1-48 lowercase letters, digits, _, . or -, starting and ending with a letter, digit or _ (no @)"),
@@ -484,15 +484,15 @@ func personDSAttrs(lookup bool) map[string]dschema.Attribute {
 		"kind":         dschema.StringAttribute{Computed: true, MarkdownDescription: "`human` or `webhook`."},
 		"user_id":      dschema.StringAttribute{Computed: true, MarkdownDescription: "The user a human person stands for; empty for personas."},
 		"color":        dschema.StringAttribute{Computed: true, MarkdownDescription: "Avatar colour token."},
-		"icon":         dschema.StringAttribute{Computed: true, MarkdownDescription: "Avatar icon."},
+		"icon":         dschema.StringAttribute{Computed: true, MarkdownDescription: "Avatar icon (lucide name). Empty shows initials."},
 		"webhook_url": dschema.StringAttribute{Computed: true,
 			MarkdownDescription: "Webhook URL (personas only; only scheme and host without `automations.manage`)."},
 		"webhook_url_redacted": dschema.BoolAttribute{Computed: true,
 			MarkdownDescription: "Whether `webhook_url` was shortened to scheme and host because the token lacks `automations.manage`."},
 		"enabled":         dschema.BoolAttribute{Computed: true, MarkdownDescription: "Whether the persona receives deliveries."},
-		"when":            dschema.StringAttribute{Computed: true, MarkdownDescription: "The persona's filter expression."},
+		"when":            dschema.StringAttribute{Computed: true, MarkdownDescription: "The persona's filter expression: it fires only for items that match. Empty matches every item."},
 		"header_names":    dschema.ListAttribute{Computed: true, ElementType: types.StringType, MarkdownDescription: "Static header names (values are never returned)."},
-		"disabled_reason": dschema.StringAttribute{Computed: true, MarkdownDescription: "Why Orbit disabled the persona."},
+		"disabled_reason": dschema.StringAttribute{Computed: true, MarkdownDescription: "Why Orbit disabled the persona (for example the receiver answered 410). Empty when not disabled by Orbit."},
 	}
 	if lookup {
 		attrs["id"] = dschema.StringAttribute{Optional: true, Computed: true, MarkdownDescription: "Look up by id (`per_…`)."}

@@ -46,7 +46,7 @@ output "dashboard_token" {
 
 ### Read-Only
 
-- `id` (String) Object identifier.
+- `id` (String) Token id (`tok_…`). Assigned by Orbit; it is not the token value.
 - `last4` (String) Last four characters of the token.
 - `owner_id` (String) User who owns the token.
 - `prefix` (String) Identifying prefix, e.g. `orb_ab12cd34`.

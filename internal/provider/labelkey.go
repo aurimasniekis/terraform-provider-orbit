@@ -69,7 +69,7 @@ func (r *labelKeyResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 			"Label keys are shared by all users. Deleting one removes only the definition: labels already on items stay, and the key " +
 			"is recreated as `text` the next time an item uses it. Needs `items.read` and `items.write`.",
 		Attributes: map[string]schema.Attribute{
-			"id": idAttr(),
+			"id": idAttr("Label key id (`lbk_…`). Assigned by Orbit."),
 			"key": schema.StringAttribute{Required: true, PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
 				Validators: []validator.String{stringvalidator.RegexMatches(labelKeyRE,
 					"must be lowercase letters, digits and _, starting with a letter, up to 32 characters")},
@@ -314,11 +314,12 @@ func labelKeyDSAttrs(lookup bool) map[string]dschema.Attribute {
 		"name": dschema.StringAttribute{Computed: true, MarkdownDescription: "Display name."},
 		"type": dschema.StringAttribute{Computed: true, MarkdownDescription: "`text`, `enum`, `number`, `date` or `duration`."},
 		"icon": dschema.StringAttribute{Computed: true, MarkdownDescription: "Lucide icon name."},
-		"values": dschema.ListNestedAttribute{Computed: true, MarkdownDescription: "Ordered values.",
+		"values": dschema.ListNestedAttribute{Computed: true, MarkdownDescription: "The values in order; the order is the group and sort order in views. Empty for keys without listed values.",
 			NestedObject: dschema.NestedAttributeObject{Attributes: map[string]dschema.Attribute{
-				"value": dschema.StringAttribute{Computed: true},
-				"name":  dschema.StringAttribute{Computed: true},
-				"color": dschema.StringAttribute{Computed: true},
+				"value": dschema.StringAttribute{Computed: true, MarkdownDescription: "The stored label value, e.g. `high`."},
+				"name":  dschema.StringAttribute{Computed: true, MarkdownDescription: "Display name; the value itself when none was set."},
+				"color": dschema.StringAttribute{Computed: true,
+					MarkdownDescription: "Colour token: `neutral`, `primary`, `time`, `location`, `urgent` or `mcp`."},
 			}}},
 		"position":   dschema.Int64Attribute{Computed: true, MarkdownDescription: "Order among label keys."},
 		"item_count": dschema.Int64Attribute{Computed: true, MarkdownDescription: "Items with this label that the token's user can see."},

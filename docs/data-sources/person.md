@@ -34,13 +34,13 @@ data "orbit_person" "home_bot" {
 ### Read-Only
 
 - `color` (String) Avatar colour token.
-- `disabled_reason` (String) Why Orbit disabled the persona.
+- `disabled_reason` (String) Why Orbit disabled the persona (for example the receiver answered 410). Empty when not disabled by Orbit.
 - `display_name` (String) Display name.
 - `enabled` (Boolean) Whether the persona receives deliveries.
 - `header_names` (List of String) Static header names (values are never returned).
-- `icon` (String) Avatar icon.
+- `icon` (String) Avatar icon (lucide name). Empty shows initials.
 - `kind` (String) `human` or `webhook`.
 - `user_id` (String) The user a human person stands for; empty for personas.
 - `webhook_url` (String) Webhook URL (personas only; only scheme and host without `automations.manage`).
 - `webhook_url_redacted` (Boolean) Whether `webhook_url` was shortened to scheme and host because the token lacks `automations.manage`.
-- `when` (String) The persona's filter expression.
+- `when` (String) The persona's filter expression: it fires only for items that match. Empty matches every item.

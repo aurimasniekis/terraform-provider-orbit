@@ -70,7 +70,7 @@ output "home_bot_secret" {
 
 - `disabled_reason` (String) Why Orbit disabled the persona (for example the receiver answered 410). Empty when not disabled by Orbit.
 - `header_names` (Set of String) Names of the static headers (canonical form, e.g. `X-Api-Key`), as Orbit reports them.
-- `id` (String) Object identifier.
+- `id` (String) Person id (`per_…`). Assigned by Orbit.
 - `previous_secret_expires_at` (String) After a rotation, deliveries are also signed with the previous secret until this time (RFC 3339).
 - `revision` (Number) Server revision. Updates and deletes send it as `If-Match`. When the object changed after the last refresh, the provider re-reads it once, applies the configuration over the change and warns.
 - `secret` (String, Sensitive) Signing secret (`whsec_…`) for verifying `Orbit-Signature`. Returned by Orbit only on create and rotation; null after an import.
@@ -83,6 +83,8 @@ The [`terraform import` command](https://developer.hashicorp.com/terraform/cli/c
 
 ```shell
 # By handle (with or without @) or by id (per_…). The signing secret cannot be
-# read back: secret stays null until the next rotation.
+# read back: secret stays null until the next rotation. The first apply after
+# the import sends headers_wo when headers_wo_version is set, and rotates the
+# secret when the configuration sets rotate.
 terraform import orbit_person.home_bot @home-bot
 ```

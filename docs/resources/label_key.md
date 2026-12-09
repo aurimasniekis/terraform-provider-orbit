@@ -49,7 +49,7 @@ resource "orbit_label_key" "project" {
 
 ### Read-Only
 
-- `id` (String) Object identifier.
+- `id` (String) Label key id (`lbk_…`). Assigned by Orbit.
 - `revision` (Number) Server revision. Updates and deletes send it as `If-Match`. When the object changed after the last refresh, the provider re-reads it once, applies the configuration over the change and warns.
 
 <a id="nestedatt--values"></a>

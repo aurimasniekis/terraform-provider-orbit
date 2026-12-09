@@ -12,8 +12,39 @@ saved views, webhook personas, API tokens and Pulse rules. It never changes item
 
 ## Requirements
 
-- An Orbit server. The provider is tested against the server built from the same release line.
-- Terraform 1.0 or later. The write-only `headers_wo` argument of `orbit_person` needs Terraform 1.11 or later.
+- An Orbit server. The acceptance tests run against an `orbit` binary built from the application's source at the
+  same time.
+- Terraform 1.11 or later for the write-only `headers_wo` argument of `orbit_person`. The other resources and the
+  data sources use plugin protocol 6 only.
+- Go 1.27 to build the provider.
+
+## Installation
+
+Build the provider and tell Terraform where the binary is with a `dev_overrides` block in a CLI configuration file:
+
+```shell
+# in a checkout of the provider's repository
+make build    # writes bin/terraform-provider-orbit
+```
+
+```hcl
+# ~/.terraformrc-orbit
+provider_installation {
+  dev_overrides {
+    "aurimasniekis/orbit" = "/absolute/path/to/terraform-provider-orbit/bin"
+  }
+  direct {}
+}
+```
+
+```shell
+export TF_CLI_CONFIG_FILE=~/.terraformrc-orbit
+terraform plan
+```
+
+Terraform prints a warning that development overrides are in effect on every command; that is expected. No
+`terraform init` is needed for a configuration that uses only this provider, and `init` skips the overridden provider
+when you run it for other providers, modules or a backend.
 
 ## Authentication
 
@@ -32,6 +63,11 @@ export ORBIT_URL=https://orbit.example.com
 export ORBIT_TOKEN=orb_...
 ```
 
+The provider reads the server origin from `url` or `ORBIT_URL`, and the token from `token` or `ORBIT_TOKEN`. A value
+in the provider block wins over the environment variable. Prefer the environment variable for the token: a token
+written in the configuration ends up in plan files. The token must start with `orb_`; anything else is refused before
+any request is made.
+
 Changes made with a token are recorded in Orbit's audit log under the token's name. The provider sends a
 `User-Agent: terraform-provider-orbit/<version>` header and nothing else that identifies you. The token is never logged:
 the debug log (`TF_LOG_PROVIDER=DEBUG`) shows only the method, path, query parameter names, header names, status,
@@ -40,6 +76,13 @@ latency and request id of each call, never header values, query values or bodies
 {{ tffile "examples/provider/provider.tf" }}
 
 {{ .SchemaMarkdown | trimspace }}
+
+## End-to-end example
+
+A label key, a view that filters on it, a webhook bot, a Pulse rule and a scoped API token for the bot
+(`examples/complete/main.tf` in the provider's repository):
+
+{{ tffile "examples/complete/main.tf" }}
 
 ## Behaviour
 

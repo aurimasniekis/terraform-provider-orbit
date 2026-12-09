@@ -40,13 +40,13 @@ Read-Only:
 - `name` (String) Display name.
 - `position` (Number) Order among label keys.
 - `type` (String) `text`, `enum`, `number`, `date` or `duration`.
-- `values` (Attributes List) Ordered values. (see [below for nested schema](#nestedatt--label_keys--values))
+- `values` (Attributes List) The values in order; the order is the group and sort order in views. Empty for keys without listed values. (see [below for nested schema](#nestedatt--label_keys--values))
 
 <a id="nestedatt--label_keys--values"></a>
 ### Nested Schema for `label_keys.values`
 
 Read-Only:
 
-- `color` (String)
-- `name` (String)
-- `value` (String)
+- `color` (String) Colour token: `neutral`, `primary`, `time`, `location`, `urgent` or `mcp`.
+- `name` (String) Display name; the value itself when none was set.
+- `value` (String) The stored label value, e.g. `high`.

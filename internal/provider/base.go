@@ -76,8 +76,10 @@ var (
 	regexpTrimmedOrEmpty = regexp.MustCompile(`(?s)^(|\S(.*\S)?)$`)
 )
 
-func idAttr() schema.StringAttribute {
-	return schema.StringAttribute{Computed: true, MarkdownDescription: "Object identifier.",
+// idAttr is the computed id of a resource; desc names the object and its
+// id prefix.
+func idAttr(desc string) schema.StringAttribute {
+	return schema.StringAttribute{Computed: true, MarkdownDescription: desc,
 		PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()}}
 }
 

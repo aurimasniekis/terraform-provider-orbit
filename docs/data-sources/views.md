@@ -33,19 +33,19 @@ output "custom_views" {
 
 Read-Only:
 
-- `description` (String) Description.
-- `filter` (String) Filter expression.
-- `group_by` (String) Grouping.
+- `description` (String) Free-text description.
+- `filter` (String) Filter expression that selects the view's items. Empty matches every item.
+- `group_by` (String) Grouping: empty, `status`, `source`, `due` or `labels.<key>`.
 - `icon` (String) Lucide icon name.
 - `id` (String) View id (`viw_…`).
 - `item_count` (Number) Matching items the token's user can see.
-- `layout` (String) Layout.
+- `layout` (String) `list`, `board`, `table`, `gallery`, `timeline`, `aisle` or `grid`.
 - `name` (String) Display name.
-- `options` (String) Layout options as a JSON object.
+- `options` (String) Layout options as a JSON object; read it with `jsondecode`.
 - `owner_id` (String) Creator; empty for built-in views.
 - `position` (Number) Order in the sidebar.
 - `shared_with` (Set of String) User ids the view is shared with.
-- `slug` (String) URL name.
+- `slug` (String) URL name, unique among the owner's views.
 - `sort_by` (String) Sort (`field:asc|desc`); empty means `created_at:desc`.
 - `system` (Boolean) Whether it is a built-in view.
-- `visible_fields` (List of String) Visible fields.
+- `visible_fields` (List of String) Fields shown on cards and rows, in order.

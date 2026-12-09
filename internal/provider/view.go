@@ -104,7 +104,7 @@ func (r *viewResource) Schema(_ context.Context, _ resource.SchemaRequest, resp 
 			"built-in view only removes it from state, with a warning. Built-in views are shared by every user, so a change applies to " +
 			"everyone.\n\nThe `filter` is checked with the server at plan time. Needs `items.read` and `items.write`.",
 		Attributes: map[string]schema.Attribute{
-			"id": idAttr(),
+			"id": idAttr("View id (`viw_…`). Assigned by Orbit."),
 			"slug": schema.StringAttribute{Optional: true, Computed: true,
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 				Validators:    []validator.String{stringvalidator.RegexMatches(slugRE, "must be lowercase letters, digits and -, up to 64 characters")},
@@ -409,16 +409,16 @@ func viewDSOf(v *client.View) viewDS {
 func viewDSAttrs(lookup bool) map[string]dschema.Attribute {
 	attrs := map[string]dschema.Attribute{
 		"id":             dschema.StringAttribute{Computed: true, MarkdownDescription: "View id (`viw_…`)."},
-		"slug":           dschema.StringAttribute{Computed: true, MarkdownDescription: "URL name."},
+		"slug":           dschema.StringAttribute{Computed: true, MarkdownDescription: "URL name, unique among the owner's views."},
 		"name":           dschema.StringAttribute{Computed: true, MarkdownDescription: "Display name."},
 		"icon":           dschema.StringAttribute{Computed: true, MarkdownDescription: "Lucide icon name."},
-		"description":    dschema.StringAttribute{Computed: true, MarkdownDescription: "Description."},
-		"filter":         dschema.StringAttribute{Computed: true, MarkdownDescription: "Filter expression."},
-		"layout":         dschema.StringAttribute{Computed: true, MarkdownDescription: "Layout."},
-		"group_by":       dschema.StringAttribute{Computed: true, MarkdownDescription: "Grouping."},
+		"description":    dschema.StringAttribute{Computed: true, MarkdownDescription: "Free-text description."},
+		"filter":         dschema.StringAttribute{Computed: true, MarkdownDescription: "Filter expression that selects the view's items. Empty matches every item."},
+		"layout":         dschema.StringAttribute{Computed: true, MarkdownDescription: "`list`, `board`, `table`, `gallery`, `timeline`, `aisle` or `grid`."},
+		"group_by":       dschema.StringAttribute{Computed: true, MarkdownDescription: "Grouping: empty, `status`, `source`, `due` or `labels.<key>`."},
 		"sort_by":        dschema.StringAttribute{Computed: true, MarkdownDescription: "Sort (`field:asc|desc`); empty means `created_at:desc`."},
-		"visible_fields": dschema.ListAttribute{Computed: true, ElementType: types.StringType, MarkdownDescription: "Visible fields."},
-		"options":        dschema.StringAttribute{Computed: true, MarkdownDescription: "Layout options as a JSON object."},
+		"visible_fields": dschema.ListAttribute{Computed: true, ElementType: types.StringType, MarkdownDescription: "Fields shown on cards and rows, in order."},
+		"options":        dschema.StringAttribute{Computed: true, MarkdownDescription: "Layout options as a JSON object; read it with `jsondecode`."},
 		"position":       dschema.Int64Attribute{Computed: true, MarkdownDescription: "Order in the sidebar."},
 		"shared_with":    dschema.SetAttribute{Computed: true, ElementType: types.StringType, MarkdownDescription: "User ids the view is shared with."},
 		"system":         dschema.BoolAttribute{Computed: true, MarkdownDescription: "Whether it is a built-in view."},

@@ -69,7 +69,7 @@ resource "orbit_view" "today" {
 
 ### Read-Only
 
-- `id` (String) Object identifier.
+- `id` (String) View id (`viw_…`). Assigned by Orbit.
 - `owner_id` (String) Creator; empty for built-in views.
 - `revision` (Number) Server revision. Updates and deletes send it as `If-Match`. When the object changed after the last refresh, the provider re-reads it once, applies the configuration over the change and warns.
 - `system` (Boolean) Whether this is a built-in view (adopted by import).

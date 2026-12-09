@@ -66,7 +66,7 @@ resource "orbit_pulse_rule" "delivered" {
 ### Read-Only
 
 - `durable_name` (String) Durable consumer name for this subject. The Pulse client needs a durable grant with this name.
-- `id` (String) Object identifier.
+- `id` (String) Rule id (`rul_…`). Assigned by Orbit.
 - `owner_id` (String) The user items are created and changed for (the token's user).
 - `revision` (Number) Server revision. Updates and deletes send it as `If-Match`. When the object changed after the last refresh, the provider re-reads it once, applies the configuration over the change and warns.
 

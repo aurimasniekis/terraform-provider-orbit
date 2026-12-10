@@ -1,7 +1,8 @@
 # AGENTS.md — terraform-provider-orbit
 
-Terraform Plugin Framework provider for the Orbit API. The app lives in `../orbit`
-(module `github.com/aurimasniekis/go-orbit`); its API contracts are in `../orbit/docs/contracts/`.
+Terraform Plugin Framework provider for the Orbit API. The app is
+[go-orbit](https://github.com/aurimasniekis/go-orbit); the acceptance tests and `make sync-spec` expect a checkout of it
+in `ORBIT_APP_DIR` (default `../orbit`). Its API contracts are in `docs/contracts/` of that repository.
 
 - Hand-written client (`internal/client`) against the vendored `api/openapi.yaml`. Every operation the provider calls is
   declared once in `internal/client/models.go` (`op(...)`). After an API change: `make sync-spec`, update the models,
@@ -13,4 +14,4 @@ Terraform Plugin Framework provider for the Orbit API. The app lives in `../orbi
   returned by Orbit only once. Never log tokens, header values or bodies.
 - Tests: `make test` (offline unit tests), `TF_ACC=1 make testacc` (real orbit binary, offline; needs `terraform` on
   `PATH` or `TF_ACC_TERRAFORM_PATH`). Docs: `make docs`.
-- Conventional Commits. Never push without explicit instruction.
+- Conventional Commits. Work on a branch and open a pull request against `main`.

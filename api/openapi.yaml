@@ -1120,7 +1120,7 @@ components:
         description:
           type: string
         icon:
-          description: Lucide icon name; empty shows a folder.
+          description: "Icon: a lucide name (flame) or any Iconify name set:name (tabler:plane, simple-icons:github); empty for the default."
           type: string
         id:
           type: string
@@ -1215,8 +1215,8 @@ components:
           maxLength: 500
           type: string
         icon:
-          description: Lucide icon name.
-          maxLength: 64
+          description: "Icon: a lucide name (flame) or any Iconify name set:name (tabler:plane, simple-icons:github); empty for the default."
+          maxLength: 128
           type: string
         name:
           maxLength: 80
@@ -1816,8 +1816,8 @@ components:
       additionalProperties: false
       properties:
         icon:
-          description: Lucide icon name, e.g. flame.
-          maxLength: 64
+          description: "Icon: a lucide name (flame) or any Iconify name set:name (tabler:plane, simple-icons:github); empty for the default."
+          maxLength: 128
           type: string
         key:
           description: Required on create; cannot change afterwards.
@@ -2524,7 +2524,7 @@ components:
           minLength: 1
           type: string
         icon:
-          maxLength: 64
+          maxLength: 128
           type: string
       type: object
     PageAuditEntry:
@@ -2802,7 +2802,7 @@ components:
           description: Mention handle, without @.
           type: string
         icon:
-          description: Avatar icon name (lucide), empty for initials.
+          description: "Avatar icon: a lucide name or an Iconify name set:name; empty for initials."
           type: string
         id:
           type: string
@@ -2866,8 +2866,8 @@ components:
           description: "Static headers sent with every delivery (e.g. an API key). Values are secret: write-only."
           type: object
         icon:
-          description: Avatar icon name (lucide), e.g. bot.
-          maxLength: 64
+          description: "Avatar icon: a lucide name (bot) or any Iconify name set:name (tabler:robot); empty for initials."
+          maxLength: 128
           type: string
         url:
           description: Public http(s) URL that receives the POST. Private, loopback and cloud metadata addresses are refused.
@@ -2910,7 +2910,7 @@ components:
           description: Webhook personas only. Replaces every static header ({} removes all); values are write-only.
           type: object
         icon:
-          maxLength: 64
+          maxLength: 128
           type: string
         url:
           description: Webhook personas only.
@@ -2978,7 +2978,7 @@ components:
           description: Mention handle, without @.
           type: string
         icon:
-          description: Avatar icon name (lucide), empty for initials.
+          description: "Avatar icon: a lucide name or an Iconify name set:name; empty for initials."
           type: string
         id:
           type: string
@@ -4270,8 +4270,8 @@ components:
           maxLength: 64
           type: string
         icon:
-          description: Lucide icon name.
-          maxLength: 64
+          description: "Icon: a lucide name (flame) or any Iconify name set:name (tabler:plane, simple-icons:github); empty for the default."
+          maxLength: 128
           type: string
         layout:
           description: Defaults to list.

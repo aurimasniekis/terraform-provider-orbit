@@ -34,7 +34,7 @@ output "home_view_count" {
 
 - `depth` (Number) 1 for a top-level folder.
 - `description` (String) Free-text description.
-- `icon` (String) Lucide icon name; empty shows a folder.
+- `icon` (String) A lucide name or any Iconify name `set:name`; empty shows a folder.
 - `owner_id` (String) The user who owns the folder.
 - `parent_id` (String) The folder it is in, in the token's user's tree; empty at the top level.
 - `position` (Number) Order among the folders with the same parent.

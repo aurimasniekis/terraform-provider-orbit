@@ -33,7 +33,7 @@ output "label_keys" {
 
 Read-Only:
 
-- `icon` (String) Lucide icon name.
+- `icon` (String) A lucide name or any Iconify name `set:name`.
 - `id` (String) Label key id (`lbk_…`).
 - `item_count` (Number) Items with this label that the token's user can see.
 - `key` (String) The key used in labels and filters.

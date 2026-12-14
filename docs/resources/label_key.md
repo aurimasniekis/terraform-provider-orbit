@@ -41,7 +41,7 @@ resource "orbit_label_key" "project" {
 
 ### Optional
 
-- `icon` (String) Lucide icon name, e.g. `flame`. Empty for none.
+- `icon` (String) A lucide name or any Iconify name `set:name`, e.g. `flame`. Empty for none.
 - `name` (String) Display name. Defaults to the key in title case (`due_soon` → `Due Soon`).
 - `position` (Number) Order among label keys. Defaults to after the last key.
 - `type` (String) Value type: `text` (default), `enum`, `number`, `date` or `duration`. Numbers sort numerically and enum keys by value order.

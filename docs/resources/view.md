@@ -31,6 +31,13 @@ resource "orbit_view" "groceries" {
   options        = jsonencode({ show_done = false })
 }
 
+# Any Iconify name works too: `set:name`, e.g. `tabler:plane`.
+resource "orbit_view" "trips" {
+  slug = "trips"
+  name = "Trips"
+  icon = "tabler:plane"
+}
+
 # A built-in view adopted with `terraform import orbit_view.today today`.
 # Its slug never changes; destroying it only removes it from state.
 resource "orbit_view" "today" {
@@ -59,7 +66,7 @@ resource "orbit_view" "today" {
 - `filter` (String) Filter expression (expr-lang syntax), e.g. `labels.project == "home" && status != "done"`. Empty matches every item. A comparison with a missing value is false, `!=` included: `labels.x != "a"` only matches items that have `labels.x`; use `!(labels.x == "a")` to include items without it. Checked with `POST /filters/validate` at plan time; errors show the server's message and position.
 - `folder_id` (String) The folder (`orbit_view_folder.id`) the view is filed in. Leave out to leave the placement unmanaged: the view stays wherever it is (a new view goes to the top level) and moves made in the app are never reverted. Set it to move the view into a folder (last there, unless `position` is set), or to `""` to move it to the top level. Moving your view into a shared folder shares it with that folder's people; moving it out stops that. On a view shared with you it files the view for you only. Built-in views cannot be put in folders.
 - `group_by` (String) Grouping: empty, `status`, `source`, `due` (today / this week / later) or `labels.<key>`.
-- `icon` (String) Lucide icon name, e.g. `shopping-cart`.
+- `icon` (String) A lucide name or any Iconify name `set:name`, e.g. `shopping-cart` or `tabler:plane`.
 - `layout` (String) `list` (default), `board`, `table`, `gallery`, `timeline`, `aisle` or `grid`.
 - `options` (String) Layout options as a JSON object (at most 8 KiB), e.g. `jsonencode({ show_done = false, card_cover = true })`. Compared semantically, so key order and spacing never show as a change.
 - `position` (Number) Order in the sidebar. New views go after your last view.

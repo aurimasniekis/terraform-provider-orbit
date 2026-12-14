@@ -37,7 +37,7 @@ Read-Only:
 - `filter` (String) Filter expression that selects the view's items. Empty matches every item.
 - `folder_id` (String) The view folder (`vfd_…`) the view is filed in for the token's user; empty at the top level and for built-in views.
 - `group_by` (String) Grouping: empty, `status`, `source`, `due` or `labels.<key>`.
-- `icon` (String) Lucide icon name.
+- `icon` (String) A lucide name or any Iconify name `set:name`.
 - `id` (String) View id (`viw_…`).
 - `item_count` (Number) Matching items the token's user can see.
 - `layout` (String) `list`, `board`, `table`, `gallery`, `timeline`, `aisle` or `grid`.

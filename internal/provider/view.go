@@ -36,23 +36,24 @@ var (
 )
 
 type viewModel struct {
-	ID            types.String `tfsdk:"id"`
-	Slug          types.String `tfsdk:"slug"`
-	Name          types.String `tfsdk:"name"`
-	Icon          types.String `tfsdk:"icon"`
-	Description   types.String `tfsdk:"description"`
-	Filter        types.String `tfsdk:"filter"`
-	Layout        types.String `tfsdk:"layout"`
-	GroupBy       types.String `tfsdk:"group_by"`
-	SortBy        types.String `tfsdk:"sort_by"`
-	VisibleFields types.List   `tfsdk:"visible_fields"`
-	Options       types.String `tfsdk:"options"`
-	Position      types.Int64  `tfsdk:"position"`
-	SharedWith    types.Set    `tfsdk:"shared_with"`
-	FolderID      types.String `tfsdk:"folder_id"`
-	System        types.Bool   `tfsdk:"system"`
-	OwnerID       types.String `tfsdk:"owner_id"`
-	Revision      types.Int64  `tfsdk:"revision"`
+	ID            types.String    `tfsdk:"id"`
+	Slug          types.String    `tfsdk:"slug"`
+	Name          types.String    `tfsdk:"name"`
+	Icon          types.String    `tfsdk:"icon"`
+	IconStyle     *iconStyleModel `tfsdk:"icon_style"`
+	Description   types.String    `tfsdk:"description"`
+	Filter        types.String    `tfsdk:"filter"`
+	Layout        types.String    `tfsdk:"layout"`
+	GroupBy       types.String    `tfsdk:"group_by"`
+	SortBy        types.String    `tfsdk:"sort_by"`
+	VisibleFields types.List      `tfsdk:"visible_fields"`
+	Options       types.String    `tfsdk:"options"`
+	Position      types.Int64     `tfsdk:"position"`
+	SharedWith    types.Set       `tfsdk:"shared_with"`
+	FolderID      types.String    `tfsdk:"folder_id"`
+	System        types.Bool      `tfsdk:"system"`
+	OwnerID       types.String    `tfsdk:"owner_id"`
+	Revision      types.Int64     `tfsdk:"revision"`
 }
 
 var viewFields = map[string]string{"slug": "slug", "name": "name", "icon": "icon", "description": "description", "filter": "filter",
@@ -115,6 +116,7 @@ func (r *viewResource) Schema(_ context.Context, _ resource.SchemaRequest, resp 
 				Validators: []validator.String{stringvalidator.LengthBetween(1, 80),
 					stringvalidator.RegexMatches(trimmedRE, "must not start or end with whitespace")},
 				MarkdownDescription: "Display name."},
+			"icon_style": iconStyleAttr(),
 			"icon": schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString(""),
 				Validators:          iconValidators(),
 				MarkdownDescription: "A lucide name or any Iconify name `set:name`, e.g. `shopping-cart` or `tabler:plane`."},
@@ -244,7 +246,7 @@ func slugify(name string) string {
 // input builds the request. folder is the configured folder_id: nil (null or
 // unknown in the configuration) leaves the placement alone.
 func (m *viewModel) input(ctx context.Context, diags *diagnostics, folder types.String) client.ViewInput {
-	in := client.ViewInput{Name: m.Name.ValueString(), Icon: m.Icon.ValueString(), Description: m.Description.ValueString(),
+	in := client.ViewInput{Name: m.Name.ValueString(), Icon: m.Icon.ValueString(), IconStyle: m.IconStyle.input(), Description: m.Description.ValueString(),
 		Filter: m.Filter.ValueString(), Layout: m.Layout.ValueString(), GroupBy: m.GroupBy.ValueString(), Sort: m.SortBy.ValueString(),
 		VisibleFields: stringsOf(ctx, m.VisibleFields, diags), SharedWith: sortedStrings(stringsOf(ctx, m.SharedWith, diags)),
 		Options: map[string]any{}}
@@ -272,6 +274,7 @@ func (m *viewModel) from(v *client.View) {
 	m.Slug = types.StringValue(v.Slug)
 	m.Name = types.StringValue(v.Name)
 	m.Icon = types.StringValue(v.Icon)
+	m.IconStyle = iconStyleModelOf(v.IconStyle)
 	m.Description = types.StringValue(v.Description)
 	m.Filter = types.StringValue(v.Filter)
 	m.Layout = types.StringValue(v.Layout)
@@ -417,23 +420,24 @@ func (r *viewResource) ImportState(ctx context.Context, req resource.ImportState
 // ---------- Data sources ----------
 
 type viewDS struct {
-	ID            string   `tfsdk:"id"`
-	Slug          string   `tfsdk:"slug"`
-	Name          string   `tfsdk:"name"`
-	Icon          string   `tfsdk:"icon"`
-	Description   string   `tfsdk:"description"`
-	Filter        string   `tfsdk:"filter"`
-	Layout        string   `tfsdk:"layout"`
-	GroupBy       string   `tfsdk:"group_by"`
-	SortBy        string   `tfsdk:"sort_by"`
-	VisibleFields []string `tfsdk:"visible_fields"`
-	Options       string   `tfsdk:"options"`
-	Position      int64    `tfsdk:"position"`
-	SharedWith    []string `tfsdk:"shared_with"`
-	FolderID      string   `tfsdk:"folder_id"`
-	System        bool     `tfsdk:"system"`
-	OwnerID       string   `tfsdk:"owner_id"`
-	ItemCount     int64    `tfsdk:"item_count"`
+	ID            string      `tfsdk:"id"`
+	Slug          string      `tfsdk:"slug"`
+	Name          string      `tfsdk:"name"`
+	Icon          string      `tfsdk:"icon"`
+	IconStyle     iconStyleDS `tfsdk:"icon_style"`
+	Description   string      `tfsdk:"description"`
+	Filter        string      `tfsdk:"filter"`
+	Layout        string      `tfsdk:"layout"`
+	GroupBy       string      `tfsdk:"group_by"`
+	SortBy        string      `tfsdk:"sort_by"`
+	VisibleFields []string    `tfsdk:"visible_fields"`
+	Options       string      `tfsdk:"options"`
+	Position      int64       `tfsdk:"position"`
+	SharedWith    []string    `tfsdk:"shared_with"`
+	FolderID      string      `tfsdk:"folder_id"`
+	System        bool        `tfsdk:"system"`
+	OwnerID       string      `tfsdk:"owner_id"`
+	ItemCount     int64       `tfsdk:"item_count"`
 }
 
 func viewDSOf(v *client.View) viewDS {
@@ -454,7 +458,7 @@ func viewDSOf(v *client.View) viewDS {
 	if v.FolderID != nil {
 		folder = *v.FolderID
 	}
-	return viewDS{FolderID: folder, ID: v.ID, Slug: v.Slug, Name: v.Name, Icon: v.Icon, Description: v.Description, Filter: v.Filter, Layout: v.Layout,
+	return viewDS{FolderID: folder, ID: v.ID, Slug: v.Slug, Name: v.Name, Icon: v.Icon, IconStyle: iconStyleDSOf(v.IconStyle), Description: v.Description, Filter: v.Filter, Layout: v.Layout,
 		GroupBy: v.GroupBy, SortBy: v.Sort, VisibleFields: fields, Options: string(b), Position: v.Position,
 		SharedWith: sortedStrings(v.SharedWith), System: v.System, OwnerID: owner, ItemCount: v.ItemCount}
 }
@@ -465,6 +469,7 @@ func viewDSAttrs(lookup bool) map[string]dschema.Attribute {
 		"slug":           dschema.StringAttribute{Computed: true, MarkdownDescription: "URL name, unique among the owner's views."},
 		"name":           dschema.StringAttribute{Computed: true, MarkdownDescription: "Display name."},
 		"icon":           dschema.StringAttribute{Computed: true, MarkdownDescription: "A lucide name or any Iconify name `set:name`."},
+		"icon_style":     iconStyleDSAttr(),
 		"description":    dschema.StringAttribute{Computed: true, MarkdownDescription: "Free-text description."},
 		"filter":         dschema.StringAttribute{Computed: true, MarkdownDescription: "Filter expression that selects the view's items. Empty matches every item."},
 		"layout":         dschema.StringAttribute{Computed: true, MarkdownDescription: "`list`, `board`, `table`, `gallery`, `timeline`, `aisle` or `grid`."},

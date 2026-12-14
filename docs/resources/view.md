@@ -36,6 +36,13 @@ resource "orbit_view" "trips" {
   slug = "trips"
   name = "Trips"
   icon = "tabler:plane"
+
+  # Needs Orbit v0.4.0. Removing the block resets the style to the default.
+  icon_style = {
+    color  = "primary" # a colour token or "#rrggbb"
+    rotate = 90        # 0, 90, 180 or 270
+    h_flip = true
+  }
 }
 
 # A built-in view adopted with `terraform import orbit_view.today today`.
@@ -67,6 +74,7 @@ resource "orbit_view" "today" {
 - `folder_id` (String) The folder (`orbit_view_folder.id`) the view is filed in. Leave out to leave the placement unmanaged: the view stays wherever it is (a new view goes to the top level) and moves made in the app are never reverted. Set it to move the view into a folder (last there, unless `position` is set), or to `""` to move it to the top level. Moving your view into a shared folder shares it with that folder's people; moving it out stops that. On a view shared with you it files the view for you only. Built-in views cannot be put in folders.
 - `group_by` (String) Grouping: empty, `status`, `source`, `due` (today / this week / later) or `labels.<key>`.
 - `icon` (String) A lucide name or any Iconify name `set:name`, e.g. `shopping-cart` or `tabler:plane`.
+- `icon_style` (Attributes) How the icon is drawn. Removing the block (or a field) resets it to the default: the colour of the surrounding text, upright, not flipped. Needs Orbit v0.4.0. (see [below for nested schema](#nestedatt--icon_style))
 - `layout` (String) `list` (default), `board`, `table`, `gallery`, `timeline`, `aisle` or `grid`.
 - `options` (String) Layout options as a JSON object (at most 8 KiB), e.g. `jsonencode({ show_done = false, card_cover = true })`. Compared semantically, so key order and spacing never show as a change.
 - `position` (Number) Order in the sidebar. New views go after your last view.
@@ -81,6 +89,16 @@ resource "orbit_view" "today" {
 - `owner_id` (String) Creator; empty for built-in views.
 - `revision` (Number) Server revision. Updates and deletes send it as `If-Match`. When the object changed after the last refresh, the provider re-reads it once, applies the configuration over the change and warns.
 - `system` (Boolean) Whether this is a built-in view (adopted by import).
+
+<a id="nestedatt--icon_style"></a>
+### Nested Schema for `icon_style`
+
+Optional:
+
+- `color` (String) A colour token (`neutral`, `primary`, `time`, `location`, `urgent`, `mcp`) or a custom `#rrggbb`. Orbit compares hex colours case-sensitively and returns them as sent, so `#FF0000` and `#ff0000` are different values; keep one case. Empty (default) is the colour of the surrounding text.
+- `h_flip` (Boolean) Mirror the icon horizontally. Default `false`.
+- `rotate` (Number) Clockwise rotation in degrees: `0` (default), `90`, `180` or `270`.
+- `v_flip` (Boolean) Mirror the icon vertically. Default `false`.
 
 ## Import
 

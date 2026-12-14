@@ -33,11 +33,23 @@ output "urgency_values" {
 ### Read-Only
 
 - `icon` (String) A lucide name or any Iconify name `set:name`.
+- `icon_style` (Attributes) How the icon is drawn. (see [below for nested schema](#nestedatt--icon_style))
 - `item_count` (Number) Items with this label that the token's user can see.
 - `name` (String) Display name.
 - `position` (Number) Order among label keys.
 - `type` (String) `text`, `enum`, `number`, `date` or `duration`.
 - `values` (Attributes List) The values in order; the order is the group and sort order in views. Empty for keys without listed values. (see [below for nested schema](#nestedatt--values))
+
+<a id="nestedatt--icon_style"></a>
+### Nested Schema for `icon_style`
+
+Read-Only:
+
+- `color` (String) A colour token or `#rrggbb`; empty for the colour of the surrounding text.
+- `h_flip` (Boolean) Mirrored horizontally.
+- `rotate` (Number) Clockwise rotation in degrees: 0, 90, 180 or 270.
+- `v_flip` (Boolean) Mirrored vertically.
+
 
 <a id="nestedatt--values"></a>
 ### Nested Schema for `values`

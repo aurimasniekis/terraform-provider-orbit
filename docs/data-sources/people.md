@@ -47,9 +47,20 @@ Read-Only:
 - `handle` (String) Mention handle without `@`.
 - `header_names` (List of String) Static header names (values are never returned).
 - `icon` (String) Avatar icon: a lucide name or any Iconify name `set:name`. Empty shows initials.
+- `icon_style` (Attributes) How the icon is drawn. (see [below for nested schema](#nestedatt--people--icon_style))
 - `id` (String) Person id (`per_…`).
 - `kind` (String) `human` or `webhook`.
 - `user_id` (String) The user a human person stands for; empty for personas.
 - `webhook_url` (String) Webhook URL (personas only; only scheme and host without `automations.manage`).
 - `webhook_url_redacted` (Boolean) Whether `webhook_url` was shortened to scheme and host because the token lacks `automations.manage`.
 - `when` (String) The persona's filter expression: it fires only for items that match. Empty matches every item.
+
+<a id="nestedatt--people--icon_style"></a>
+### Nested Schema for `people.icon_style`
+
+Read-Only:
+
+- `color` (String) A colour token or `#rrggbb`; empty for the colour of the surrounding text.
+- `h_flip` (Boolean) Mirrored horizontally.
+- `rotate` (Number) Clockwise rotation in degrees: 0, 90, 180 or 270.
+- `v_flip` (Boolean) Mirrored vertically.

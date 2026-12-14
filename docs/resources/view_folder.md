@@ -53,6 +53,7 @@ resource "orbit_view" "groceries" {
 
 - `description` (String) Free-text description.
 - `icon` (String) A lucide name or any Iconify name `set:name`, e.g. `home` or `tabler:folder`. Empty shows a folder.
+- `icon_style` (Attributes) How the icon is drawn. Removing the block (or a field) resets it to the default: the colour of the surrounding text, upright, not flipped. Needs Orbit v0.4.0. (see [below for nested schema](#nestedatt--icon_style))
 - `parent_id` (String) The folder this one is in (`vfd_…`). Leave out for the top level: unlike `orbit_view.folder_id`, this is always managed, so removing it moves the folder to the top level. Moving a folder into a shared folder shares it with that folder's people.
 - `position` (Number) Order among the folders with the same parent. New and moved folders go last unless a position is given.
 - `shared_with` (Set of String) User ids (`usr_…`) that see the folder and everything inside it, read-only.
@@ -62,6 +63,16 @@ resource "orbit_view" "groceries" {
 - `id` (String) Folder id (`vfd_…`). Assigned by Orbit.
 - `owner_id` (String) The user who owns the folder.
 - `revision` (Number) Server revision. Updates and deletes send it as `If-Match`. When the object changed after the last refresh, the provider re-reads it once, applies the configuration over the change and warns.
+
+<a id="nestedatt--icon_style"></a>
+### Nested Schema for `icon_style`
+
+Optional:
+
+- `color` (String) A colour token (`neutral`, `primary`, `time`, `location`, `urgent`, `mcp`) or a custom `#rrggbb`. Orbit compares hex colours case-sensitively and returns them as sent, so `#FF0000` and `#ff0000` are different values; keep one case. Empty (default) is the colour of the surrounding text.
+- `h_flip` (Boolean) Mirror the icon horizontally. Default `false`.
+- `rotate` (Number) Clockwise rotation in degrees: `0` (default), `90`, `180` or `270`.
+- `v_flip` (Boolean) Mirror the icon vertically. Default `false`.
 
 ## Import
 

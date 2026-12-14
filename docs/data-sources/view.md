@@ -37,6 +37,7 @@ output "inbox_count" {
 - `folder_id` (String) The view folder (`vfd_…`) the view is filed in for the token's user; empty at the top level and for built-in views.
 - `group_by` (String) Grouping: empty, `status`, `source`, `due` or `labels.<key>`.
 - `icon` (String) A lucide name or any Iconify name `set:name`.
+- `icon_style` (Attributes) How the icon is drawn. (see [below for nested schema](#nestedatt--icon_style))
 - `item_count` (Number) Matching items the token's user can see.
 - `layout` (String) `list`, `board`, `table`, `gallery`, `timeline`, `aisle` or `grid`.
 - `name` (String) Display name.
@@ -47,3 +48,13 @@ output "inbox_count" {
 - `sort_by` (String) Sort (`field:asc|desc`); empty means `created_at:desc`.
 - `system` (Boolean) Whether it is a built-in view.
 - `visible_fields` (List of String) Fields shown on cards and rows, in order.
+
+<a id="nestedatt--icon_style"></a>
+### Nested Schema for `icon_style`
+
+Read-Only:
+
+- `color` (String) A colour token or `#rrggbb`; empty for the colour of the surrounding text.
+- `h_flip` (Boolean) Mirrored horizontally.
+- `rotate` (Number) Clockwise rotation in degrees: 0, 90, 180 or 270.
+- `v_flip` (Boolean) Mirrored vertically.

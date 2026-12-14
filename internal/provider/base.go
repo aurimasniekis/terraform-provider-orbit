@@ -11,14 +11,20 @@ import (
 	"unicode/utf16"
 
 	"github.com/hashicorp/terraform-plugin-framework-validators/datasourcevalidator"
+	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
+	dschema "github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64default"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/objectdefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringdefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -94,6 +100,93 @@ func iconValidators() []validator.String {
 			stringvalidator.RegexMatches(legacyIconRE, msg),
 		),
 	}
+}
+
+// iconStyleModel is the icon_style object of a resource.
+type iconStyleModel struct {
+	Color  types.String `tfsdk:"color"`
+	Rotate types.Int64  `tfsdk:"rotate"`
+	HFlip  types.Bool   `tfsdk:"h_flip"`
+	VFlip  types.Bool   `tfsdk:"v_flip"`
+}
+
+// iconStyleDS is the icon_style object of a data source.
+type iconStyleDS struct {
+	Color  string `tfsdk:"color"`
+	Rotate int64  `tfsdk:"rotate"`
+	HFlip  bool   `tfsdk:"h_flip"`
+	VFlip  bool   `tfsdk:"v_flip"`
+}
+
+var (
+	hexColorRE         = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
+	iconStyleAttrTypes = map[string]attr.Type{"color": types.StringType, "rotate": types.Int64Type,
+		"h_flip": types.BoolType, "v_flip": types.BoolType}
+)
+
+func iconStyleModelOf(s client.IconStyle) *iconStyleModel {
+	return &iconStyleModel{Color: types.StringValue(s.Color), Rotate: types.Int64Value(s.Rotate),
+		HFlip: types.BoolValue(s.HFlip), VFlip: types.BoolValue(s.VFlip)}
+}
+
+func iconStyleDSOf(s client.IconStyle) iconStyleDS {
+	return iconStyleDS{Color: s.Color, Rotate: s.Rotate, HFlip: s.HFlip, VFlip: s.VFlip}
+}
+
+// input is what is sent: every field, so leaving the block out (all defaults)
+// resets the style on the server, which keeps the style when it is omitted.
+func (m *iconStyleModel) input() *client.IconStyle {
+	if m == nil {
+		return &client.IconStyle{}
+	}
+	return &client.IconStyle{Color: m.Color.ValueString(), Rotate: m.Rotate.ValueInt64(),
+		HFlip: m.HFlip.ValueBool(), VFlip: m.VFlip.ValueBool()}
+}
+
+func (m *iconStyleModel) equal(o *iconStyleModel) bool {
+	if m == nil || o == nil {
+		return m == o
+	}
+	return m.Color.Equal(o.Color) && m.Rotate.Equal(o.Rotate) && m.HFlip.Equal(o.HFlip) && m.VFlip.Equal(o.VFlip)
+}
+
+// iconStyleAttr is the icon_style attribute of a resource. Without the block
+// (or fields) the defaults apply, which is the server's default style: the
+// attribute is reset when it is removed from the configuration.
+func iconStyleAttr() schema.SingleNestedAttribute {
+	return schema.SingleNestedAttribute{Optional: true, Computed: true,
+		Default: objectdefault.StaticValue(types.ObjectValueMust(iconStyleAttrTypes, map[string]attr.Value{
+			"color": types.StringValue(""), "rotate": types.Int64Value(0), "h_flip": types.BoolValue(false), "v_flip": types.BoolValue(false)})),
+		MarkdownDescription: "How the icon is drawn. Removing the block (or a field) resets it to the default: " +
+			"the colour of the surrounding text, upright, not flipped. Needs Orbit v0.4.0.",
+		Attributes: map[string]schema.Attribute{
+			"color": schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString(""),
+				Validators: []validator.String{stringvalidator.Any(
+					stringvalidator.OneOf(append([]string{""}, colors...)...),
+					stringvalidator.RegexMatches(hexColorRE, "must be empty, a colour token (neutral, primary, time, location, urgent, mcp) or #rrggbb"),
+				)},
+				MarkdownDescription: "A colour token (`neutral`, `primary`, `time`, `location`, `urgent`, `mcp`) or a custom `#rrggbb`. " +
+					"Orbit compares hex colours case-sensitively and returns them as sent, so `#FF0000` and `#ff0000` are different values; " +
+					"keep one case. Empty (default) is the colour of the surrounding text."},
+			"rotate": schema.Int64Attribute{Optional: true, Computed: true, Default: int64default.StaticInt64(0),
+				Validators:          []validator.Int64{int64validator.OneOf(0, 90, 180, 270)},
+				MarkdownDescription: "Clockwise rotation in degrees: `0` (default), `90`, `180` or `270`."},
+			"h_flip": schema.BoolAttribute{Optional: true, Computed: true, Default: booldefault.StaticBool(false),
+				MarkdownDescription: "Mirror the icon horizontally. Default `false`."},
+			"v_flip": schema.BoolAttribute{Optional: true, Computed: true, Default: booldefault.StaticBool(false),
+				MarkdownDescription: "Mirror the icon vertically. Default `false`."},
+		}}
+}
+
+// iconStyleDSAttr is the icon_style attribute of a data source.
+func iconStyleDSAttr() dschema.SingleNestedAttribute {
+	return dschema.SingleNestedAttribute{Computed: true, MarkdownDescription: "How the icon is drawn.",
+		Attributes: map[string]dschema.Attribute{
+			"color":  dschema.StringAttribute{Computed: true, MarkdownDescription: "A colour token or `#rrggbb`; empty for the colour of the surrounding text."},
+			"rotate": dschema.Int64Attribute{Computed: true, MarkdownDescription: "Clockwise rotation in degrees: 0, 90, 180 or 270."},
+			"h_flip": dschema.BoolAttribute{Computed: true, MarkdownDescription: "Mirrored horizontally."},
+			"v_flip": dschema.BoolAttribute{Computed: true, MarkdownDescription: "Mirrored vertically."},
+		}}
 }
 
 // idAttr is the computed id of a resource; desc names the object and its

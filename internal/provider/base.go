@@ -64,27 +64,35 @@ func (w *withDSClient) Configure(_ context.Context, req datasource.ConfigureRequ
 // mistakes fail at plan time).
 var (
 	// colors are Orbit's colour token names.
-	colors      = []string{"neutral", "primary", "time", "location", "urgent", "mcp"}
-	labelKeyRE  = regexp.MustCompile(`^[a-z][a-z0-9_]{0,31}$`)
-	iconRE      = regexp.MustCompile(`^(?:(?:[a-z0-9]+(?:-[a-z0-9]+)*:)?[a-z0-9]+(?:-[a-z0-9]+)*)?$`)
-	folderIDRE  = regexp.MustCompile(`^vfd_\S+$`)
-	slugRE      = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,63}$`)
-	handleRE    = regexp.MustCompile(`^[a-z0-9_](?:[a-z0-9_.-]{0,46}[a-z0-9_])?$`)
-	groupByRE   = regexp.MustCompile(`^(|status|source|due|labels\.[a-z][a-z0-9_]{0,31})$`)
-	sortRE      = regexp.MustCompile(`^(|(created_at|updated_at|due_at|start_at|title|sort_key|labels\.[a-z][a-z0-9_]{0,31}):(asc|desc))$`)
-	fieldNameRE = regexp.MustCompile(`^[a-z_]{1,32}(\.[a-z][a-z0-9_]{0,31})?$`)
-	headerRE    = regexp.MustCompile(`^[A-Za-z0-9-]{1,64}$`)
-	trimmedRE   = regexp.MustCompile(`^\S(.*\S)?$`)
+	colors     = []string{"neutral", "primary", "time", "location", "urgent", "mcp"}
+	labelKeyRE = regexp.MustCompile(`^[a-z][a-z0-9_]{0,31}$`)
+	iconRE     = regexp.MustCompile(`^(?:(?:[a-z0-9]+(?:-[a-z0-9]+)*:)?[a-z0-9]+(?:-[a-z0-9]+)*)?$`)
+	// legacyIconRE is the older lucide-only rule that the server still accepts.
+	legacyIconRE = regexp.MustCompile(`^[a-z0-9-]{1,64}$`)
+	folderIDRE   = regexp.MustCompile(`^vfd_\S+$`)
+	slugRE       = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,63}$`)
+	handleRE     = regexp.MustCompile(`^[a-z0-9_](?:[a-z0-9_.-]{0,46}[a-z0-9_])?$`)
+	groupByRE    = regexp.MustCompile(`^(|status|source|due|labels\.[a-z][a-z0-9_]{0,31})$`)
+	sortRE       = regexp.MustCompile(`^(|(created_at|updated_at|due_at|start_at|title|sort_key|labels\.[a-z][a-z0-9_]{0,31}):(asc|desc))$`)
+	fieldNameRE  = regexp.MustCompile(`^[a-z_]{1,32}(\.[a-z][a-z0-9_]{0,31})?$`)
+	headerRE     = regexp.MustCompile(`^[A-Za-z0-9-]{1,64}$`)
+	trimmedRE    = regexp.MustCompile(`^\S(.*\S)?$`)
 	// regexpTrimmedOrEmpty allows multi-line text without surrounding whitespace.
 	regexpTrimmedOrEmpty = regexp.MustCompile(`(?s)^(|\S(.*\S)?)$`)
 )
 
 // iconValidators checks an icon: empty, a lucide name, or an Iconify name
-// set:name (any set; the server checks that the icon exists).
+// set:name, up to 128 characters. Like the server, it checks the syntax only:
+// it does not check that the icon exists (the browser resolves the icon).
+// Legacy names that the server still accepts (^[a-z0-9-]{1,64}$) stay valid.
 func iconValidators() []validator.String {
+	const msg = "must be a lucide icon name or an Iconify name set:name (lowercase letters, digits and -, up to 128 characters)"
 	return []validator.String{
 		stringvalidator.LengthAtMost(128),
-		stringvalidator.RegexMatches(iconRE, "must be a lucide icon name or an Iconify name set:name (lowercase letters, digits and -, up to 128 characters)"),
+		stringvalidator.Any(
+			stringvalidator.RegexMatches(iconRE, msg),
+			stringvalidator.RegexMatches(legacyIconRE, msg),
+		),
 	}
 }
 

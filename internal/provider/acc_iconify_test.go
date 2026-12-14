@@ -43,9 +43,15 @@ resource "orbit_view" "trips" {
 				),
 			},
 			{
-				// The server checks that the icon exists; an unknown name fails the apply.
-				Config:      cfg("tabler:no-such-icon-acc"),
-				ExpectError: regexp.MustCompile(`(?i)icon`),
+				// Invalid syntax fails in the provider validator at plan time;
+				// the server is not called.
+				Config:      cfg("Tabler:Plane"),
+				ExpectError: regexp.MustCompile(`must be a lucide icon name`),
+			},
+			{
+				// The prefixed name round-trips with no diff.
+				Config:   cfg("tabler:plane"),
+				PlanOnly: true,
 			},
 		},
 	})

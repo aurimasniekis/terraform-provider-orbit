@@ -28,12 +28,14 @@ func TestIconValidators(t *testing.T) {
 	valid := []string{
 		"", // unset: no icon
 		"flame", "shopping-cart", "home", "a", "0", "bot-2",
+		"-legacy", "legacy--name", "-flame", "flame-", // legacy names the server still accepts
+		strings.Repeat("a", 64), // legacy maximum
 		"tabler:plane", "mdi:home-variant", "simple-icons:github", "fa6-brands:github", "a:b",
 		"a:" + strings.Repeat("b", 126), // exactly 128 characters
 	}
 	invalid := []string{
 		"Flame", "shopping_cart", "shopping cart", "tabler/plane", " flame", "flame ",
-		"-flame", "flame-", "tabler:", ":plane", "tabler:Plane", "tabler:-plane", "tabler:plane-",
+		"tabler:", ":plane", "tabler:Plane", "tabler:-plane", "tabler:plane-",
 		"tabler--plane:x", "a:b:c", "tabler:plane_x", "tabler:plane:",
 		"a:" + strings.Repeat("b", 127), // 129 characters
 		strings.Repeat("a", 129),

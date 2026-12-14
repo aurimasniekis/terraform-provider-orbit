@@ -11,6 +11,7 @@ import (
 	"unicode/utf16"
 
 	"github.com/hashicorp/terraform-plugin-framework-validators/datasourcevalidator"
+	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
@@ -19,6 +20,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
 	"github.com/aurimasniekis/terraform-provider-orbit/internal/client"
@@ -64,7 +66,7 @@ var (
 	// colors are Orbit's colour token names.
 	colors      = []string{"neutral", "primary", "time", "location", "urgent", "mcp"}
 	labelKeyRE  = regexp.MustCompile(`^[a-z][a-z0-9_]{0,31}$`)
-	iconRE      = regexp.MustCompile(`^[a-z0-9-]{0,64}$`)
+	iconRE      = regexp.MustCompile(`^(?:(?:[a-z0-9]+(?:-[a-z0-9]+)*:)?[a-z0-9]+(?:-[a-z0-9]+)*)?$`)
 	folderIDRE  = regexp.MustCompile(`^vfd_\S+$`)
 	slugRE      = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,63}$`)
 	handleRE    = regexp.MustCompile(`^[a-z0-9_](?:[a-z0-9_.-]{0,46}[a-z0-9_])?$`)
@@ -76,6 +78,15 @@ var (
 	// regexpTrimmedOrEmpty allows multi-line text without surrounding whitespace.
 	regexpTrimmedOrEmpty = regexp.MustCompile(`(?s)^(|\S(.*\S)?)$`)
 )
+
+// iconValidators checks an icon: empty, a lucide name, or an Iconify name
+// set:name (any set; the server checks that the icon exists).
+func iconValidators() []validator.String {
+	return []validator.String{
+		stringvalidator.LengthAtMost(128),
+		stringvalidator.RegexMatches(iconRE, "must be a lucide icon name or an Iconify name set:name (lowercase letters, digits and -, up to 128 characters)"),
+	}
+}
 
 // idAttr is the computed id of a resource; desc names the object and its
 // id prefix.

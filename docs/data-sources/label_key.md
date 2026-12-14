@@ -32,7 +32,7 @@ output "urgency_values" {
 
 ### Read-Only
 
-- `icon` (String) Lucide icon name.
+- `icon` (String) A lucide name or any Iconify name `set:name`.
 - `item_count` (Number) Items with this label that the token's user can see.
 - `name` (String) Display name.
 - `position` (Number) Order among label keys.

@@ -10,6 +10,13 @@ resource "orbit_view" "groceries" {
   options        = jsonencode({ show_done = false })
 }
 
+# Any Iconify name works too: `set:name`, e.g. `tabler:plane`.
+resource "orbit_view" "trips" {
+  slug = "trips"
+  name = "Trips"
+  icon = "tabler:plane"
+}
+
 # A built-in view adopted with `terraform import orbit_view.today today`.
 # Its slug never changes; destroying it only removes it from state.
 resource "orbit_view" "today" {

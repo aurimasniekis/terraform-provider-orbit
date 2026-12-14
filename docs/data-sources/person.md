@@ -38,7 +38,7 @@ data "orbit_person" "home_bot" {
 - `display_name` (String) Display name.
 - `enabled` (Boolean) Whether the persona receives deliveries.
 - `header_names` (List of String) Static header names (values are never returned).
-- `icon` (String) Avatar icon (lucide name). Empty shows initials.
+- `icon` (String) Avatar icon: a lucide name or any Iconify name `set:name`. Empty shows initials.
 - `kind` (String) `human` or `webhook`.
 - `user_id` (String) The user a human person stands for; empty for personas.
 - `webhook_url` (String) Webhook URL (personas only; only scheme and host without `automations.manage`).

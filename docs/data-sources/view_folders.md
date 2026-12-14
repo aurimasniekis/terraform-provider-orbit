@@ -36,7 +36,7 @@ Read-Only:
 
 - `depth` (Number) 1 for a top-level folder.
 - `description` (String) Free-text description.
-- `icon` (String) Lucide icon name; empty shows a folder.
+- `icon` (String) A lucide name or any Iconify name `set:name`; empty shows a folder.
 - `id` (String) Folder id (`vfd_…`).
 - `name` (String) Display name.
 - `owner_id` (String) The user who owns the folder.

@@ -46,7 +46,7 @@ Read-Only:
 - `enabled` (Boolean) Whether the persona receives deliveries.
 - `handle` (String) Mention handle without `@`.
 - `header_names` (List of String) Static header names (values are never returned).
-- `icon` (String) Avatar icon (lucide name). Empty shows initials.
+- `icon` (String) Avatar icon: a lucide name or any Iconify name `set:name`. Empty shows initials.
 - `id` (String) Person id (`per_…`).
 - `kind` (String) `human` or `webhook`.
 - `user_id` (String) The user a human person stands for; empty for personas.

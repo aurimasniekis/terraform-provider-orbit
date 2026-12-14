@@ -62,7 +62,7 @@ output "home_bot_secret" {
 - `enabled` (Boolean) Disabled personas receive nothing. Orbit disables a persona whose receiver answers 410; the next apply enables it again (see `disabled_reason`).
 - `headers_wo` (Map of String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) Write-only static headers sent with every delivery, e.g. an API key (at most 10). Never stored in plan or state. Sent on create, when the set of names changes, and when `headers_wo_version` changes. Leaving it out removes them.
 - `headers_wo_version` (Number) Change this number to send `headers_wo` again (Terraform cannot see write-only values).
-- `icon` (String) Avatar icon (lucide name, e.g. `bot`). Empty shows initials.
+- `icon` (String) Avatar icon: a lucide name, e.g. `bot`, or any Iconify name `set:name`. Empty shows initials.
 - `rotate` (Map of String) Arbitrary values; any change rotates the signing secret (like `keepers`). The previous secret keeps signing deliveries for 24 hours.
 - `when` (String) Filter expression: the persona fires only for items that match, e.g. `labels.room != nil`. Empty matches every item. Checked with the server at plan time.
 

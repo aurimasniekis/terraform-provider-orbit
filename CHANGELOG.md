@@ -13,6 +13,9 @@ Needs Orbit v0.2.0 (OAuth clients and view folders).
 - `orbit_view.folder_id` (optional, computed) files a view in a folder; leave it out and the placement is not managed;
   `""` is the top level. The `orbit_view` and `orbit_views` data sources return `folder_id`.
 - The vendored OpenAPI is synced from Orbit's `work` branch.
+- Icon values (`orbit_view`, `orbit_view_folder`, `orbit_label_key` and `orbit_person`, resources and data sources) accept any
+  Iconify name `set:name`, e.g. `tabler:plane`, besides the lucide names. Prefixed names need an Orbit release that accepts
+  them; bare lucide names work as before.
 
 ## 0.1.0 - 2026-12-09
 

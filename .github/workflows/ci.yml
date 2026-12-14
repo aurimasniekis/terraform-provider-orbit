@@ -64,4 +64,5 @@ jobs:
         working-directory: terraform-provider-orbit
         env:
           TF_ACC: "1"
+          ORBIT_ACC_ICONIFY: "1"
         run: go test -count=1 -timeout 30m ./...

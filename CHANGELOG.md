@@ -7,7 +7,9 @@ Needs Orbit v0.4.0 for `icon_style`.
 - `icon_style` (`color`, `rotate`, `h_flip`, `v_flip`) on `orbit_view`, `orbit_view_folder`, `orbit_label_key` and `orbit_person`
   (resources and data sources). The colour is a palette token or `#rrggbb`; Orbit compares hex colours case-sensitively,
   so keep one case. Removing the block (or a field) resets the style to the default: Orbit keeps the style when
-  `icon_style` is omitted from a request, so the provider always sends it in full.
+  `icon_style` is omitted from a request, so the provider sends it in full to reset.
+- Everything else still works with Orbit v0.3.x: when there is no style to set or reset, `icon_style` is left out of the
+  request (Orbit before v0.4.0 rejects the property).
 - The vendored OpenAPI is synced from Orbit v0.4.0, and the acceptance tests run against it.
 
 ## 0.3.0 - 2026-12-14

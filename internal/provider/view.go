@@ -36,24 +36,24 @@ var (
 )
 
 type viewModel struct {
-	ID            types.String    `tfsdk:"id"`
-	Slug          types.String    `tfsdk:"slug"`
-	Name          types.String    `tfsdk:"name"`
-	Icon          types.String    `tfsdk:"icon"`
-	IconStyle     *iconStyleModel `tfsdk:"icon_style"`
-	Description   types.String    `tfsdk:"description"`
-	Filter        types.String    `tfsdk:"filter"`
-	Layout        types.String    `tfsdk:"layout"`
-	GroupBy       types.String    `tfsdk:"group_by"`
-	SortBy        types.String    `tfsdk:"sort_by"`
-	VisibleFields types.List      `tfsdk:"visible_fields"`
-	Options       types.String    `tfsdk:"options"`
-	Position      types.Int64     `tfsdk:"position"`
-	SharedWith    types.Set       `tfsdk:"shared_with"`
-	FolderID      types.String    `tfsdk:"folder_id"`
-	System        types.Bool      `tfsdk:"system"`
-	OwnerID       types.String    `tfsdk:"owner_id"`
-	Revision      types.Int64     `tfsdk:"revision"`
+	ID            types.String `tfsdk:"id"`
+	Slug          types.String `tfsdk:"slug"`
+	Name          types.String `tfsdk:"name"`
+	Icon          types.String `tfsdk:"icon"`
+	IconStyle     types.Object `tfsdk:"icon_style"`
+	Description   types.String `tfsdk:"description"`
+	Filter        types.String `tfsdk:"filter"`
+	Layout        types.String `tfsdk:"layout"`
+	GroupBy       types.String `tfsdk:"group_by"`
+	SortBy        types.String `tfsdk:"sort_by"`
+	VisibleFields types.List   `tfsdk:"visible_fields"`
+	Options       types.String `tfsdk:"options"`
+	Position      types.Int64  `tfsdk:"position"`
+	SharedWith    types.Set    `tfsdk:"shared_with"`
+	FolderID      types.String `tfsdk:"folder_id"`
+	System        types.Bool   `tfsdk:"system"`
+	OwnerID       types.String `tfsdk:"owner_id"`
+	Revision      types.Int64  `tfsdk:"revision"`
 }
 
 var viewFields = map[string]string{"slug": "slug", "name": "name", "icon": "icon", "description": "description", "filter": "filter",
@@ -245,8 +245,8 @@ func slugify(name string) string {
 
 // input builds the request. folder is the configured folder_id: nil (null or
 // unknown in the configuration) leaves the placement alone.
-func (m *viewModel) input(ctx context.Context, diags *diagnostics, folder types.String) client.ViewInput {
-	in := client.ViewInput{Name: m.Name.ValueString(), Icon: m.Icon.ValueString(), IconStyle: m.IconStyle.input(), Description: m.Description.ValueString(),
+func (m *viewModel) input(ctx context.Context, diags *diagnostics, folder types.String, prior types.Object) client.ViewInput {
+	in := client.ViewInput{Name: m.Name.ValueString(), Icon: m.Icon.ValueString(), IconStyle: iconStyleInput(m.IconStyle, prior), Description: m.Description.ValueString(),
 		Filter: m.Filter.ValueString(), Layout: m.Layout.ValueString(), GroupBy: m.GroupBy.ValueString(), Sort: m.SortBy.ValueString(),
 		VisibleFields: stringsOf(ctx, m.VisibleFields, diags), SharedWith: sortedStrings(stringsOf(ctx, m.SharedWith, diags)),
 		Options: map[string]any{}}
@@ -274,7 +274,7 @@ func (m *viewModel) from(v *client.View) {
 	m.Slug = types.StringValue(v.Slug)
 	m.Name = types.StringValue(v.Name)
 	m.Icon = types.StringValue(v.Icon)
-	m.IconStyle = iconStyleModelOf(v.IconStyle)
+	m.IconStyle = iconStyleObjectOf(v.IconStyle)
 	m.Description = types.StringValue(v.Description)
 	m.Filter = types.StringValue(v.Filter)
 	m.Layout = types.StringValue(v.Layout)
@@ -313,7 +313,7 @@ func (r *viewResource) Create(ctx context.Context, req resource.CreateRequest, r
 	}
 	var folder types.String
 	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("folder_id"), &folder)...)
-	in := m.input(ctx, &resp.Diagnostics, folder)
+	in := m.input(ctx, &resp.Diagnostics, folder, types.ObjectNull(iconStyleAttrTypes))
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -368,7 +368,7 @@ func (r *viewResource) Update(ctx context.Context, req resource.UpdateRequest, r
 		// "" on a view already at the top level (e.g. right after import): nothing to move.
 		folder = types.StringNull()
 	}
-	in := plan.input(ctx, &resp.Diagnostics, folder)
+	in := plan.input(ctx, &resp.Diagnostics, folder, state.IconStyle)
 	if resp.Diagnostics.HasError() {
 		return
 	}

@@ -28,6 +28,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 
 	"github.com/aurimasniekis/terraform-provider-orbit/internal/client"
 )
@@ -102,7 +103,8 @@ func iconValidators() []validator.String {
 	}
 }
 
-// iconStyleModel is the icon_style object of a resource.
+// iconStyleModel is the icon_style object of a resource, as read from a
+// types.Object.
 type iconStyleModel struct {
 	Color  types.String `tfsdk:"color"`
 	Rotate types.Int64  `tfsdk:"rotate"`
@@ -124,30 +126,43 @@ var (
 		"h_flip": types.BoolType, "v_flip": types.BoolType}
 )
 
-func iconStyleModelOf(s client.IconStyle) *iconStyleModel {
-	return &iconStyleModel{Color: types.StringValue(s.Color), Rotate: types.Int64Value(s.Rotate),
-		HFlip: types.BoolValue(s.HFlip), VFlip: types.BoolValue(s.VFlip)}
+func iconStyleObjectOf(s client.IconStyle) types.Object {
+	return types.ObjectValueMust(iconStyleAttrTypes, map[string]attr.Value{"color": types.StringValue(s.Color),
+		"rotate": types.Int64Value(s.Rotate), "h_flip": types.BoolValue(s.HFlip), "v_flip": types.BoolValue(s.VFlip)})
 }
 
 func iconStyleDSOf(s client.IconStyle) iconStyleDS {
 	return iconStyleDS{Color: s.Color, Rotate: s.Rotate, HFlip: s.HFlip, VFlip: s.VFlip}
 }
 
-// input is what is sent: every field, so leaving the block out (all defaults)
-// resets the style on the server, which keeps the style when it is omitted.
-func (m *iconStyleModel) input() *client.IconStyle {
-	if m == nil {
-		return &client.IconStyle{}
+// iconStyleInput is the icon_style to send. Orbit before v0.4.0 rejects the
+// property, and from v0.4.0 keeps the style when it is omitted. So it is left
+// out (nil) when the plan is the default style and the prior state (null on
+// create) is too: nothing to set and nothing to reset. Otherwise it is sent
+// in full, which also resets the style when the block is removed.
+func iconStyleInput(plan, prior types.Object) *client.IconStyle {
+	p, pok := iconStyleOf(plan)
+	q, qok := iconStyleOf(prior)
+	if pok && (!qok || q == (client.IconStyle{})) && p == (client.IconStyle{}) {
+		return nil
 	}
-	return &client.IconStyle{Color: m.Color.ValueString(), Rotate: m.Rotate.ValueInt64(),
-		HFlip: m.HFlip.ValueBool(), VFlip: m.VFlip.ValueBool()}
+	if !pok {
+		p = client.IconStyle{}
+	}
+	return &p
 }
 
-func (m *iconStyleModel) equal(o *iconStyleModel) bool {
-	if m == nil || o == nil {
-		return m == o
+// iconStyleOf reads an icon_style object; ok is false for null or unknown.
+func iconStyleOf(o types.Object) (client.IconStyle, bool) {
+	if o.IsNull() || o.IsUnknown() {
+		return client.IconStyle{}, false
 	}
-	return m.Color.Equal(o.Color) && m.Rotate.Equal(o.Rotate) && m.HFlip.Equal(o.HFlip) && m.VFlip.Equal(o.VFlip)
+	var m iconStyleModel
+	if diags := o.As(context.Background(), &m, basetypes.ObjectAsOptions{}); diags.HasError() {
+		return client.IconStyle{}, false
+	}
+	return client.IconStyle{Color: m.Color.ValueString(), Rotate: m.Rotate.ValueInt64(),
+		HFlip: m.HFlip.ValueBool(), VFlip: m.VFlip.ValueBool()}, true
 }
 
 // iconStyleAttr is the icon_style attribute of a resource. Without the block

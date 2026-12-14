@@ -106,8 +106,10 @@ func (c *Client) Call(ctx context.Context, o Operation, in, out any, ifMatch int
 // Orbit repository). Only fields the provider manages or exposes are listed.
 // TestModelsMatchSpec checks every JSON field against its schema.
 
-// IconStyle is how an icon is drawn. All fields are always sent: the server
+// IconStyle is how an icon is drawn. When sent it is sent in full: the server
 // replaces the whole style with what is sent, so the zero value resets it.
+// The provider leaves it out when there is nothing to set or reset, which
+// keeps it working with Orbit before v0.4.0.
 type IconStyle struct {
 	Color  string `json:"color"`
 	Rotate int64  `json:"rotate"`

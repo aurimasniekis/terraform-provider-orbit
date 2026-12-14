@@ -5,7 +5,7 @@ Terraform Plugin Framework provider for the Orbit API. The app is
 in `ORBIT_APP_DIR` (default `../orbit`). Its API contracts are in `docs/contracts/` of that repository.
 
 - Hand-written client (`internal/client`) against the vendored `api/openapi.yaml`. Every operation the provider calls is
-  declared once in `internal/client/models.go` (`op(...)`). After an API change: `make sync-spec`, update the models,
+  declared once in `internal/client/models.go` (`op(...)`). After an API change: `make sync-spec` (and bump the go-orbit `ref` in `.github/workflows/ci.yml` to the same version), update the models,
   run `make test` (the operation, model and drift tests).
 - One typed resource per Orbit object; every resource supports import, refreshes on read (drift; 404 removes it from
   state) and sends `If-Match`. A 412 re-reads once, retries and warns.

@@ -25,16 +25,16 @@ import (
 )
 
 type folderModel struct {
-	ID          types.String    `tfsdk:"id"`
-	Name        types.String    `tfsdk:"name"`
-	Icon        types.String    `tfsdk:"icon"`
-	IconStyle   *iconStyleModel `tfsdk:"icon_style"`
-	Description types.String    `tfsdk:"description"`
-	ParentID    types.String    `tfsdk:"parent_id"`
-	Position    types.Int64     `tfsdk:"position"`
-	SharedWith  types.Set       `tfsdk:"shared_with"`
-	OwnerID     types.String    `tfsdk:"owner_id"`
-	Revision    types.Int64     `tfsdk:"revision"`
+	ID          types.String `tfsdk:"id"`
+	Name        types.String `tfsdk:"name"`
+	Icon        types.String `tfsdk:"icon"`
+	IconStyle   types.Object `tfsdk:"icon_style"`
+	Description types.String `tfsdk:"description"`
+	ParentID    types.String `tfsdk:"parent_id"`
+	Position    types.Int64  `tfsdk:"position"`
+	SharedWith  types.Set    `tfsdk:"shared_with"`
+	OwnerID     types.String `tfsdk:"owner_id"`
+	Revision    types.Int64  `tfsdk:"revision"`
 }
 
 var folderFields = map[string]string{"name": "name", "icon": "icon", "description": "description", "parent_id": "parent_id",
@@ -109,9 +109,9 @@ func (r *folderResource) ModifyPlan(ctx context.Context, req resource.ModifyPlan
 	}
 }
 
-func (m *folderModel) input(ctx context.Context, diags *diagnostics) client.FolderInput {
+func (m *folderModel) input(ctx context.Context, diags *diagnostics, prior types.Object) client.FolderInput {
 	parent := m.ParentID.ValueString()
-	in := client.FolderInput{Name: m.Name.ValueString(), Icon: m.Icon.ValueString(), IconStyle: m.IconStyle.input(), Description: m.Description.ValueString(),
+	in := client.FolderInput{Name: m.Name.ValueString(), Icon: m.Icon.ValueString(), IconStyle: iconStyleInput(m.IconStyle, prior), Description: m.Description.ValueString(),
 		ParentID: &parent, SharedWith: sortedStrings(stringsOf(ctx, m.SharedWith, diags))}
 	if !m.Position.IsNull() && !m.Position.IsUnknown() {
 		p := m.Position.ValueInt64()
@@ -124,7 +124,7 @@ func (m *folderModel) from(v *client.Folder) {
 	m.ID = types.StringValue(v.ID)
 	m.Name = types.StringValue(v.Name)
 	m.Icon = types.StringValue(v.Icon)
-	m.IconStyle = iconStyleModelOf(v.IconStyle)
+	m.IconStyle = iconStyleObjectOf(v.IconStyle)
 	m.Description = types.StringValue(v.Description)
 	m.ParentID = types.StringNull()
 	if v.ParentID != nil {
@@ -142,7 +142,7 @@ func (r *folderResource) Create(ctx context.Context, req resource.CreateRequest,
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	in := m.input(ctx, &resp.Diagnostics)
+	in := m.input(ctx, &resp.Diagnostics, types.ObjectNull(iconStyleAttrTypes))
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -191,7 +191,7 @@ func (r *folderResource) Update(ctx context.Context, req resource.UpdateRequest,
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	in := plan.input(ctx, &resp.Diagnostics)
+	in := plan.input(ctx, &resp.Diagnostics, state.IconStyle)
 	if resp.Diagnostics.HasError() {
 		return
 	}

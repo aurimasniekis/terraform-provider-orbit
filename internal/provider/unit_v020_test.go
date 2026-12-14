@@ -226,12 +226,12 @@ func TestViewFolderIDState(t *testing.T) {
 	}
 	// folder_id is sent only when configured.
 	in := (&viewModel{Name: types.StringValue("x"), VisibleFields: emptyList(types.StringType), SharedWith: setOf(nil)}).input(
-		context.Background(), new(diagnostics), types.StringNull())
+		context.Background(), new(diagnostics), types.StringNull(), types.ObjectNull(iconStyleAttrTypes))
 	if in.FolderID != nil {
 		t.Fatal("unconfigured folder_id sent")
 	}
 	in = (&viewModel{Name: types.StringValue("x"), VisibleFields: emptyList(types.StringType), SharedWith: setOf(nil)}).input(
-		context.Background(), new(diagnostics), types.StringValue(""))
+		context.Background(), new(diagnostics), types.StringValue(""), types.ObjectNull(iconStyleAttrTypes))
 	if in.FolderID == nil || *in.FolderID != "" {
 		t.Fatal("empty folder_id (top level) not sent")
 	}

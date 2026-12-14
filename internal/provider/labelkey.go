@@ -37,15 +37,15 @@ type labelValueModel struct {
 }
 
 type labelKeyModel struct {
-	ID        types.String    `tfsdk:"id"`
-	Key       types.String    `tfsdk:"key"`
-	Name      types.String    `tfsdk:"name"`
-	Type      types.String    `tfsdk:"type"`
-	Icon      types.String    `tfsdk:"icon"`
-	IconStyle *iconStyleModel `tfsdk:"icon_style"`
-	Values    types.List      `tfsdk:"values"`
-	Position  types.Int64     `tfsdk:"position"`
-	Revision  types.Int64     `tfsdk:"revision"`
+	ID        types.String `tfsdk:"id"`
+	Key       types.String `tfsdk:"key"`
+	Name      types.String `tfsdk:"name"`
+	Type      types.String `tfsdk:"type"`
+	Icon      types.String `tfsdk:"icon"`
+	IconStyle types.Object `tfsdk:"icon_style"`
+	Values    types.List   `tfsdk:"values"`
+	Position  types.Int64  `tfsdk:"position"`
+	Revision  types.Int64  `tfsdk:"revision"`
 }
 
 var labelKeyFields = map[string]string{"key": "key", "name": "name", "type": "type", "icon": "icon", "values": "values", "position": "position"}
@@ -134,8 +134,8 @@ func (r *labelKeyResource) ValidateConfig(ctx context.Context, req resource.Vali
 	}
 }
 
-func (m *labelKeyModel) input(ctx context.Context, diags *diagnostics) client.LabelKeyInput {
-	in := client.LabelKeyInput{Key: m.Key.ValueString(), Name: m.Name.ValueString(), Type: m.Type.ValueString(), Icon: m.Icon.ValueString(), IconStyle: m.IconStyle.input(),
+func (m *labelKeyModel) input(ctx context.Context, diags *diagnostics, prior types.Object) client.LabelKeyInput {
+	in := client.LabelKeyInput{Key: m.Key.ValueString(), Name: m.Name.ValueString(), Type: m.Type.ValueString(), Icon: m.Icon.ValueString(), IconStyle: iconStyleInput(m.IconStyle, prior),
 		Values: []client.LabelValue{}}
 	if !m.Position.IsNull() && !m.Position.IsUnknown() {
 		p := m.Position.ValueInt64()
@@ -177,7 +177,7 @@ func (m *labelKeyModel) from(ctx context.Context, v *client.LabelKey, diags *dia
 	m.Name = types.StringValue(v.Name)
 	m.Type = types.StringValue(v.Type)
 	m.Icon = types.StringValue(v.Icon)
-	m.IconStyle = iconStyleModelOf(v.IconStyle)
+	m.IconStyle = iconStyleObjectOf(v.IconStyle)
 	m.Values = types.ListValueMust(labelValueType, elems)
 	m.Position = types.Int64Value(v.Position)
 	m.Revision = types.Int64Value(v.Revision)
@@ -189,7 +189,7 @@ func (r *labelKeyResource) Create(ctx context.Context, req resource.CreateReques
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	in := m.input(ctx, &resp.Diagnostics)
+	in := m.input(ctx, &resp.Diagnostics, types.ObjectNull(iconStyleAttrTypes))
 	if m.Name.IsUnknown() {
 		in.Name = ""
 	}
@@ -244,7 +244,7 @@ func (r *labelKeyResource) Update(ctx context.Context, req resource.UpdateReques
 		return
 	}
 	id := state.ID.ValueString()
-	in := plan.input(ctx, &resp.Diagnostics)
+	in := plan.input(ctx, &resp.Diagnostics, state.IconStyle)
 	var out client.LabelKey
 	err := writeWithRetry(ctx, &resp.Diagnostics, "label key", state.Revision.ValueInt64(), r.reread(id), func(ctx context.Context, rev int64) error {
 		return r.c.Call(ctx, client.OpUpdateLabelKey, in, &out, rev, id)

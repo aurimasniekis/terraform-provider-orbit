@@ -35,23 +35,23 @@ var reservedHeaders = []string{"content-type", "content-length", "content-encodi
 	"transfer-encoding", "te", "trailer", "upgrade", "expect", "keep-alive", "date"}
 
 type personModel struct {
-	ID                      types.String    `tfsdk:"id"`
-	Handle                  types.String    `tfsdk:"handle"`
-	DisplayName             types.String    `tfsdk:"display_name"`
-	URL                     types.String    `tfsdk:"url"`
-	Enabled                 types.Bool      `tfsdk:"enabled"`
-	When                    types.String    `tfsdk:"when"`
-	Color                   types.String    `tfsdk:"color"`
-	Icon                    types.String    `tfsdk:"icon"`
-	IconStyle               *iconStyleModel `tfsdk:"icon_style"`
-	HeadersWO               types.Map       `tfsdk:"headers_wo"`
-	HeadersWOVersion        types.Int64     `tfsdk:"headers_wo_version"`
-	HeaderNames             types.Set       `tfsdk:"header_names"`
-	Rotate                  types.Map       `tfsdk:"rotate"`
-	Secret                  types.String    `tfsdk:"secret"`
-	PreviousSecretExpiresAt types.String    `tfsdk:"previous_secret_expires_at"`
-	DisabledReason          types.String    `tfsdk:"disabled_reason"`
-	Revision                types.Int64     `tfsdk:"revision"`
+	ID                      types.String `tfsdk:"id"`
+	Handle                  types.String `tfsdk:"handle"`
+	DisplayName             types.String `tfsdk:"display_name"`
+	URL                     types.String `tfsdk:"url"`
+	Enabled                 types.Bool   `tfsdk:"enabled"`
+	When                    types.String `tfsdk:"when"`
+	Color                   types.String `tfsdk:"color"`
+	Icon                    types.String `tfsdk:"icon"`
+	IconStyle               types.Object `tfsdk:"icon_style"`
+	HeadersWO               types.Map    `tfsdk:"headers_wo"`
+	HeadersWOVersion        types.Int64  `tfsdk:"headers_wo_version"`
+	HeaderNames             types.Set    `tfsdk:"header_names"`
+	Rotate                  types.Map    `tfsdk:"rotate"`
+	Secret                  types.String `tfsdk:"secret"`
+	PreviousSecretExpiresAt types.String `tfsdk:"previous_secret_expires_at"`
+	DisabledReason          types.String `tfsdk:"disabled_reason"`
+	Revision                types.Int64  `tfsdk:"revision"`
 }
 
 var personFields = map[string]string{"handle": "handle", "display_name": "display_name", "url": "url", "enabled": "enabled",
@@ -263,7 +263,7 @@ func (m *personModel) from(v *client.Person) {
 	m.DisplayName = types.StringValue(v.DisplayName)
 	m.Color = types.StringValue(v.Color)
 	m.Icon = types.StringValue(v.Icon)
-	m.IconStyle = iconStyleModelOf(v.IconStyle)
+	m.IconStyle = iconStyleObjectOf(v.IconStyle)
 	w := v.Webhook
 	if w == nil {
 		w = &client.PersonWebhook{}
@@ -291,7 +291,7 @@ func (r *personResource) Create(ctx context.Context, req resource.CreateRequest,
 		return
 	}
 	enabled := m.Enabled.ValueBool()
-	in := client.PersonInput{Handle: m.Handle.ValueString(), Color: m.Color.ValueString(), Icon: m.Icon.ValueString(), IconStyle: m.IconStyle.input(),
+	in := client.PersonInput{Handle: m.Handle.ValueString(), Color: m.Color.ValueString(), Icon: m.Icon.ValueString(), IconStyle: iconStyleInput(m.IconStyle, types.ObjectNull(iconStyleAttrTypes)),
 		URL: m.URL.ValueString(), Enabled: &enabled, When: m.When.ValueString(), Headers: headerValues(ctx, headers, &resp.Diagnostics)}
 	if !m.DisplayName.IsUnknown() {
 		in.DisplayName = m.DisplayName.ValueString()
@@ -359,8 +359,8 @@ func (r *personResource) patch(ctx context.Context, plan, state *personModel, he
 	str(plan.DisplayName, state.DisplayName, &p.DisplayName)
 	str(plan.Color, state.Color, &p.Color)
 	str(plan.Icon, state.Icon, &p.Icon)
-	if !plan.IconStyle.equal(state.IconStyle) {
-		p.IconStyle, changed = plan.IconStyle.input(), true
+	if !plan.IconStyle.Equal(state.IconStyle) {
+		p.IconStyle, changed = iconStyleInput(plan.IconStyle, state.IconStyle), true
 	}
 	str(plan.URL, state.URL, &p.URL)
 	str(plan.When, state.When, &p.When)

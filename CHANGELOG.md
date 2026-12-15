@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 - 2026-12-15
 
 Needs Orbit v0.4.0 for `icon_style`.
 

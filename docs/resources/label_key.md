@@ -42,6 +42,7 @@ resource "orbit_label_key" "project" {
 ### Optional
 
 - `icon` (String) A lucide name or any Iconify name `set:name`, e.g. `flame`. Empty for none.
+- `icon_style` (Attributes) How the icon is drawn. Removing the block (or a field) resets it to the default: the colour of the surrounding text, upright, not flipped. Needs Orbit v0.4.0. (see [below for nested schema](#nestedatt--icon_style))
 - `name` (String) Display name. Defaults to the key in title case (`due_soon` → `Due Soon`).
 - `position` (Number) Order among label keys. Defaults to after the last key.
 - `type` (String) Value type: `text` (default), `enum`, `number`, `date` or `duration`. Numbers sort numerically and enum keys by value order.
@@ -51,6 +52,17 @@ resource "orbit_label_key" "project" {
 
 - `id` (String) Label key id (`lbk_…`). Assigned by Orbit.
 - `revision` (Number) Server revision. Updates and deletes send it as `If-Match`. When the object changed after the last refresh, the provider re-reads it once, applies the configuration over the change and warns.
+
+<a id="nestedatt--icon_style"></a>
+### Nested Schema for `icon_style`
+
+Optional:
+
+- `color` (String) A colour token (`neutral`, `primary`, `time`, `location`, `urgent`, `mcp`) or a custom `#rrggbb`. Orbit compares hex colours case-sensitively and returns them as sent, so `#FF0000` and `#ff0000` are different values; keep one case. Empty (default) is the colour of the surrounding text.
+- `h_flip` (Boolean) Mirror the icon horizontally. Default `false`.
+- `rotate` (Number) Clockwise rotation in degrees: `0` (default), `90`, `180` or `270`.
+- `v_flip` (Boolean) Mirror the icon vertically. Default `false`.
+
 
 <a id="nestedatt--values"></a>
 ### Nested Schema for `values`

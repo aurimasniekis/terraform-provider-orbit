@@ -1122,6 +1122,9 @@ components:
         icon:
           description: "Icon: a lucide name (flame) or any Iconify name set:name (tabler:plane, simple-icons:github); empty for the default."
           type: string
+        icon_style:
+          $ref: "#/components/schemas/IconStyle"
+          description: "How the icon is drawn: colour, rotation and flips."
         id:
           type: string
         name:
@@ -1169,6 +1172,7 @@ components:
         - parent_id
         - name
         - icon
+        - icon_style
         - description
         - position
         - shared_with
@@ -1218,6 +1222,9 @@ components:
           description: "Icon: a lucide name (flame) or any Iconify name set:name (tabler:plane, simple-icons:github); empty for the default."
           maxLength: 128
           type: string
+        icon_style:
+          $ref: "#/components/schemas/IconStyle"
+          description: "How the icon is drawn: colour, rotation and flips. Omitted: unchanged on update, the default on create; {} resets it. Sent fields replace the whole style."
         name:
           maxLength: 80
           minLength: 1
@@ -1244,6 +1251,8 @@ components:
       properties:
         icon:
           type: string
+        icon_style:
+          $ref: "#/components/schemas/IconStyle"
         id:
           type: string
         name:
@@ -1252,6 +1261,7 @@ components:
         - id
         - name
         - icon
+        - icon_style
       type: object
     GrantsOutBody:
       additionalProperties: false
@@ -1262,6 +1272,29 @@ components:
           type: array
       required:
         - items
+      type: object
+    IconStyle:
+      additionalProperties: false
+      properties:
+        color:
+          description: "Icon colour: a colour token (neutral, primary, time, location, urgent, mcp) or a custom #rrggbb; empty for the colour of the surrounding text."
+          maxLength: 7
+          type: string
+        h_flip:
+          description: Mirror the icon horizontally.
+          type: boolean
+        rotate:
+          description: "Clockwise rotation in degrees: 0, 90, 180 or 270."
+          enum:
+            - 0
+            - 90
+            - 180
+            - 270
+          format: int64
+          type: integer
+        v_flip:
+          description: Mirror the icon vertically.
+          type: boolean
       type: object
     IntegrationsStatus:
       additionalProperties: false
@@ -1763,6 +1796,9 @@ components:
           type: string
         icon:
           type: string
+        icon_style:
+          $ref: "#/components/schemas/IconStyle"
+          description: "How the icon is drawn: colour, rotation and flips."
         id:
           type: string
         item_count:
@@ -1805,6 +1841,7 @@ components:
         - name
         - type
         - icon
+        - icon_style
         - values
         - position
         - item_count
@@ -1819,6 +1856,9 @@ components:
           description: "Icon: a lucide name (flame) or any Iconify name set:name (tabler:plane, simple-icons:github); empty for the default."
           maxLength: 128
           type: string
+        icon_style:
+          $ref: "#/components/schemas/IconStyle"
+          description: "How the icon is drawn: colour, rotation and flips. Omitted: unchanged on update, the default on create; {} resets it. Sent fields replace the whole style."
         key:
           description: Required on create; cannot change afterwards.
           maxLength: 32
@@ -2526,6 +2566,9 @@ components:
         icon:
           maxLength: 128
           type: string
+        icon_style:
+          $ref: "#/components/schemas/IconStyle"
+          description: "How the avatar icon is drawn: colour, rotation and flips. The colour tints the icon only; color stays the avatar colour. Omitted: unchanged; {} resets it. Sent fields replace the whole style."
       type: object
     PageAuditEntry:
       additionalProperties: false
@@ -2804,6 +2847,9 @@ components:
         icon:
           description: "Avatar icon: a lucide name or an Iconify name set:name; empty for initials."
           type: string
+        icon_style:
+          $ref: "#/components/schemas/IconStyle"
+          description: "How the avatar icon is drawn: colour, rotation and flips (the avatar itself keeps color)."
         id:
           type: string
         kind:
@@ -2830,6 +2876,7 @@ components:
         - kind
         - color
         - icon
+        - icon_style
         - webhook
         - created_at
         - updated_at
@@ -2869,6 +2916,9 @@ components:
           description: "Avatar icon: a lucide name (bot) or any Iconify name set:name (tabler:robot); empty for initials."
           maxLength: 128
           type: string
+        icon_style:
+          $ref: "#/components/schemas/IconStyle"
+          description: "How the avatar icon is drawn: colour, rotation and flips. The colour tints the icon only; color stays the avatar colour. Omitted: the default."
         url:
           description: Public http(s) URL that receives the POST. Private, loopback and cloud metadata addresses are refused.
           maxLength: 2048
@@ -2912,6 +2962,9 @@ components:
         icon:
           maxLength: 128
           type: string
+        icon_style:
+          $ref: "#/components/schemas/IconStyle"
+          description: "How the avatar icon is drawn: colour, rotation and flips. The colour tints the icon only; color stays the avatar colour. Omitted: unchanged; {} resets it. Sent fields replace the whole style."
         url:
           description: Webhook personas only.
           maxLength: 2048
@@ -2980,6 +3033,9 @@ components:
         icon:
           description: "Avatar icon: a lucide name or an Iconify name set:name; empty for initials."
           type: string
+        icon_style:
+          $ref: "#/components/schemas/IconStyle"
+          description: "How the avatar icon is drawn: colour, rotation and flips (the avatar itself keeps color)."
         id:
           type: string
         kind:
@@ -3013,6 +3069,7 @@ components:
         - kind
         - color
         - icon
+        - icon_style
         - webhook
         - created_at
         - updated_at
@@ -4175,6 +4232,9 @@ components:
           type: string
         icon:
           type: string
+        icon_style:
+          $ref: "#/components/schemas/IconStyle"
+          description: "How the icon is drawn: colour, rotation and flips."
         id:
           type: string
         item_count:
@@ -4235,6 +4295,7 @@ components:
         - slug
         - name
         - icon
+        - icon_style
         - description
         - filter
         - layout
@@ -4273,6 +4334,9 @@ components:
           description: "Icon: a lucide name (flame) or any Iconify name set:name (tabler:plane, simple-icons:github); empty for the default."
           maxLength: 128
           type: string
+        icon_style:
+          $ref: "#/components/schemas/IconStyle"
+          description: "How the icon is drawn: colour, rotation and flips. Omitted: unchanged on update, the default on create; {} resets it. Sent fields replace the whole style."
         layout:
           description: Defaults to list.
           enum:
@@ -6094,7 +6158,7 @@ paths:
       x-mcp-tool: get_label_key
       x-permission: items.read
     put:
-      description: Replaces the name, type, icon, values and position. The key itself cannot change. Send the revision as If-Match, quoted or not (r3 or "r3"), or * to overwrite.
+      description: Replaces the name, type, icon, values and position; an omitted icon_style keeps the current one. The key itself cannot change. Send the revision as If-Match, quoted or not (r3 or "r3"), or * to overwrite.
       operationId: update-label-key
       parameters:
         - description: Label key or id.
@@ -6859,7 +6923,7 @@ paths:
       x-permission: automations.manage
   /people/me:
     patch:
-      description: Changes your handle, display name, colour or icon. Send the revision as If-Match, quoted or not (r3 or "r3"), or * to overwrite.
+      description: Changes your handle, display name, colour, icon or icon_style. Send the revision as If-Match, quoted or not (r3 or "r3"), or * to overwrite.
       operationId: update-my-person
       parameters:
         - description: Revision being changed, with or without quotes (r3 or "r3"; weak W/ tags are accepted). Required for updates; * skips the check.
@@ -8364,7 +8428,7 @@ paths:
       x-mcp-tool: get_view_folder
       x-permission: items.read
     put:
-      description: Replaces name, icon, description and shared_with. An omitted parent_id or position keeps the folder where it is; parent_id "" moves it to the top level and another folder id moves it last into that folder (422 folder_cycle into itself or below, folder_too_deep past 4 levels). Moving a folder into a shared folder shares it, and everything inside it, with that folder's people; moving it out stops that. Only the owner changes a folder (409 otherwise); on a shared folder with share_root you may change only parent_id (one of your own folders) and position, for you only. Send the revision as If-Match, quoted or not, or * to overwrite.
+      description: Replaces name, icon, description and shared_with; an omitted icon_style keeps the current one. An omitted parent_id or position keeps the folder where it is; parent_id "" moves it to the top level and another folder id moves it last into that folder (422 folder_cycle into itself or below, folder_too_deep past 4 levels). Moving a folder into a shared folder shares it, and everything inside it, with that folder's people; moving it out stops that. Only the owner changes a folder (409 otherwise); on a shared folder with share_root you may change only parent_id (one of your own folders) and position, for you only. Send the revision as If-Match, quoted or not, or * to overwrite.
       operationId: update-view-folder
       parameters:
         - description: View folder id.
@@ -8602,7 +8666,7 @@ paths:
       x-mcp-tool: get_view
       x-permission: items.read
     put:
-      description: Replaces every editable field. Built-in views keep their slug; on them your layout, group_by, sort, visible_fields and options are saved for you only (personalized), while name, icon, description, filter and position change for everyone. Only the owner changes a custom view; on a view shared with you only folder_id (one of your own folders) and position may differ, and they change for you only. An omitted folder_id keeps the view in its folder; "" moves it to the top level. Send the revision as If-Match, quoted or not (r3 or "r3"), or * to overwrite.
+      description: Replaces every editable field; an omitted icon_style keeps the current one. Built-in views keep their slug; on them your layout, group_by, sort, visible_fields and options are saved for you only (personalized), while name, icon, icon_style, description, filter and position change for everyone. Only the owner changes a custom view; on a view shared with you only folder_id (one of your own folders) and position may differ, and they change for you only. An omitted folder_id keeps the view in its folder; "" moves it to the top level. Send the revision as If-Match, quoted or not (r3 or "r3"), or * to overwrite.
       operationId: update-view
       parameters:
         - description: View id or slug.

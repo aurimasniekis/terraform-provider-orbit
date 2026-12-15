@@ -15,6 +15,13 @@ resource "orbit_view" "trips" {
   slug = "trips"
   name = "Trips"
   icon = "tabler:plane"
+
+  # Needs Orbit v0.4.0. Removing the block resets the style to the default.
+  icon_style = {
+    color  = "primary" # a colour token or "#rrggbb"
+    rotate = 90        # 0, 90, 180 or 270
+    h_flip = true
+  }
 }
 
 # A built-in view adopted with `terraform import orbit_view.today today`.

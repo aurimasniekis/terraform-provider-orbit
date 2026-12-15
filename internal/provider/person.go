@@ -43,6 +43,7 @@ type personModel struct {
 	When                    types.String `tfsdk:"when"`
 	Color                   types.String `tfsdk:"color"`
 	Icon                    types.String `tfsdk:"icon"`
+	IconStyle               types.Object `tfsdk:"icon_style"`
 	HeadersWO               types.Map    `tfsdk:"headers_wo"`
 	HeadersWOVersion        types.Int64  `tfsdk:"headers_wo_version"`
 	HeaderNames             types.Set    `tfsdk:"header_names"`
@@ -167,6 +168,7 @@ func (r *personResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 			"color": schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("mcp"),
 				Validators:          []validator.String{stringvalidator.OneOf(colors...)},
 				MarkdownDescription: "Avatar colour token: `mcp` (default), `neutral`, `primary`, `time`, `location` or `urgent`."},
+			"icon_style": iconStyleAttr(),
 			"icon": schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString(""),
 				Validators:          iconValidators(),
 				MarkdownDescription: "Avatar icon: a lucide name, e.g. `bot`, or any Iconify name `set:name`. Empty shows initials."},
@@ -261,6 +263,7 @@ func (m *personModel) from(v *client.Person) {
 	m.DisplayName = types.StringValue(v.DisplayName)
 	m.Color = types.StringValue(v.Color)
 	m.Icon = types.StringValue(v.Icon)
+	m.IconStyle = iconStyleObjectOf(v.IconStyle)
 	w := v.Webhook
 	if w == nil {
 		w = &client.PersonWebhook{}
@@ -288,7 +291,7 @@ func (r *personResource) Create(ctx context.Context, req resource.CreateRequest,
 		return
 	}
 	enabled := m.Enabled.ValueBool()
-	in := client.PersonInput{Handle: m.Handle.ValueString(), Color: m.Color.ValueString(), Icon: m.Icon.ValueString(),
+	in := client.PersonInput{Handle: m.Handle.ValueString(), Color: m.Color.ValueString(), Icon: m.Icon.ValueString(), IconStyle: iconStyleInput(m.IconStyle, types.ObjectNull(iconStyleAttrTypes)),
 		URL: m.URL.ValueString(), Enabled: &enabled, When: m.When.ValueString(), Headers: headerValues(ctx, headers, &resp.Diagnostics)}
 	if !m.DisplayName.IsUnknown() {
 		in.DisplayName = m.DisplayName.ValueString()
@@ -356,6 +359,9 @@ func (r *personResource) patch(ctx context.Context, plan, state *personModel, he
 	str(plan.DisplayName, state.DisplayName, &p.DisplayName)
 	str(plan.Color, state.Color, &p.Color)
 	str(plan.Icon, state.Icon, &p.Icon)
+	if !plan.IconStyle.Equal(state.IconStyle) {
+		p.IconStyle, changed = iconStyleInput(plan.IconStyle, state.IconStyle), true
+	}
 	str(plan.URL, state.URL, &p.URL)
 	str(plan.When, state.When, &p.When)
 	if !plan.Enabled.Equal(state.Enabled) {
@@ -450,23 +456,24 @@ func (r *personResource) ImportState(ctx context.Context, req resource.ImportSta
 // ---------- Data sources ----------
 
 type personDS struct {
-	ID             string   `tfsdk:"id"`
-	Handle         string   `tfsdk:"handle"`
-	DisplayName    string   `tfsdk:"display_name"`
-	Kind           string   `tfsdk:"kind"`
-	UserID         string   `tfsdk:"user_id"`
-	Color          string   `tfsdk:"color"`
-	Icon           string   `tfsdk:"icon"`
-	WebhookURL     string   `tfsdk:"webhook_url"`
-	Enabled        bool     `tfsdk:"enabled"`
-	When           string   `tfsdk:"when"`
-	HeaderNames    []string `tfsdk:"header_names"`
-	DisabledReason string   `tfsdk:"disabled_reason"`
-	URLRedacted    bool     `tfsdk:"webhook_url_redacted"`
+	ID             string      `tfsdk:"id"`
+	Handle         string      `tfsdk:"handle"`
+	DisplayName    string      `tfsdk:"display_name"`
+	Kind           string      `tfsdk:"kind"`
+	UserID         string      `tfsdk:"user_id"`
+	Color          string      `tfsdk:"color"`
+	Icon           string      `tfsdk:"icon"`
+	IconStyle      iconStyleDS `tfsdk:"icon_style"`
+	WebhookURL     string      `tfsdk:"webhook_url"`
+	Enabled        bool        `tfsdk:"enabled"`
+	When           string      `tfsdk:"when"`
+	HeaderNames    []string    `tfsdk:"header_names"`
+	DisabledReason string      `tfsdk:"disabled_reason"`
+	URLRedacted    bool        `tfsdk:"webhook_url_redacted"`
 }
 
 func personDSOf(v *client.Person) personDS {
-	out := personDS{ID: v.ID, Handle: v.Handle, DisplayName: v.DisplayName, Kind: v.Kind, UserID: v.UserID, Color: v.Color, Icon: v.Icon,
+	out := personDS{ID: v.ID, Handle: v.Handle, DisplayName: v.DisplayName, Kind: v.Kind, UserID: v.UserID, Color: v.Color, Icon: v.Icon, IconStyle: iconStyleDSOf(v.IconStyle),
 		HeaderNames: []string{}}
 	if w := v.Webhook; w != nil {
 		out.WebhookURL, out.Enabled, out.When, out.DisabledReason = w.URL, w.Enabled, w.When, w.DisabledReason
@@ -485,6 +492,7 @@ func personDSAttrs(lookup bool) map[string]dschema.Attribute {
 		"user_id":      dschema.StringAttribute{Computed: true, MarkdownDescription: "The user a human person stands for; empty for personas."},
 		"color":        dschema.StringAttribute{Computed: true, MarkdownDescription: "Avatar colour token."},
 		"icon":         dschema.StringAttribute{Computed: true, MarkdownDescription: "Avatar icon: a lucide name or any Iconify name `set:name`. Empty shows initials."},
+		"icon_style":   iconStyleDSAttr(),
 		"webhook_url": dschema.StringAttribute{Computed: true,
 			MarkdownDescription: "Webhook URL (personas only; only scheme and host without `automations.manage`)."},
 		"webhook_url_redacted": dschema.BoolAttribute{Computed: true,

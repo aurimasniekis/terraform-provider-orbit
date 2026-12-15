@@ -37,6 +37,7 @@ Read-Only:
 - `depth` (Number) 1 for a top-level folder.
 - `description` (String) Free-text description.
 - `icon` (String) A lucide name or any Iconify name `set:name`; empty shows a folder.
+- `icon_style` (Attributes) How the icon is drawn. (see [below for nested schema](#nestedatt--folders--icon_style))
 - `id` (String) Folder id (`vfd_…`).
 - `name` (String) Display name.
 - `owner_id` (String) The user who owns the folder.
@@ -45,3 +46,13 @@ Read-Only:
 - `share_root` (Boolean) A folder shared with the token's user, at the top of the share. It is read-only.
 - `shared_with` (Set of String) User ids the folder is shared with. Only the owner sees them: empty on folders shared with the token's user.
 - `view_count` (Number) Views directly in the folder that the token's user can see.
+
+<a id="nestedatt--folders--icon_style"></a>
+### Nested Schema for `folders.icon_style`
+
+Read-Only:
+
+- `color` (String) A colour token or `#rrggbb`; empty for the colour of the surrounding text.
+- `h_flip` (Boolean) Mirrored horizontally.
+- `rotate` (Number) Clockwise rotation in degrees: 0, 90, 180 or 270.
+- `v_flip` (Boolean) Mirrored vertically.

@@ -28,6 +28,7 @@ type folderModel struct {
 	ID          types.String `tfsdk:"id"`
 	Name        types.String `tfsdk:"name"`
 	Icon        types.String `tfsdk:"icon"`
+	IconStyle   types.Object `tfsdk:"icon_style"`
 	Description types.String `tfsdk:"description"`
 	ParentID    types.String `tfsdk:"parent_id"`
 	Position    types.Int64  `tfsdk:"position"`
@@ -64,6 +65,7 @@ func (r *folderResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 				Validators: []validator.String{stringvalidator.LengthBetween(1, 80),
 					stringvalidator.RegexMatches(trimmedRE, "must not start or end with whitespace")},
 				MarkdownDescription: "Display name."},
+			"icon_style": iconStyleAttr(),
 			"icon": schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString(""),
 				Validators:          iconValidators(),
 				MarkdownDescription: "A lucide name or any Iconify name `set:name`, e.g. `home` or `tabler:folder`. Empty shows a folder."},
@@ -107,9 +109,9 @@ func (r *folderResource) ModifyPlan(ctx context.Context, req resource.ModifyPlan
 	}
 }
 
-func (m *folderModel) input(ctx context.Context, diags *diagnostics) client.FolderInput {
+func (m *folderModel) input(ctx context.Context, diags *diagnostics, prior types.Object) client.FolderInput {
 	parent := m.ParentID.ValueString()
-	in := client.FolderInput{Name: m.Name.ValueString(), Icon: m.Icon.ValueString(), Description: m.Description.ValueString(),
+	in := client.FolderInput{Name: m.Name.ValueString(), Icon: m.Icon.ValueString(), IconStyle: iconStyleInput(m.IconStyle, prior), Description: m.Description.ValueString(),
 		ParentID: &parent, SharedWith: sortedStrings(stringsOf(ctx, m.SharedWith, diags))}
 	if !m.Position.IsNull() && !m.Position.IsUnknown() {
 		p := m.Position.ValueInt64()
@@ -122,6 +124,7 @@ func (m *folderModel) from(v *client.Folder) {
 	m.ID = types.StringValue(v.ID)
 	m.Name = types.StringValue(v.Name)
 	m.Icon = types.StringValue(v.Icon)
+	m.IconStyle = iconStyleObjectOf(v.IconStyle)
 	m.Description = types.StringValue(v.Description)
 	m.ParentID = types.StringNull()
 	if v.ParentID != nil {
@@ -139,7 +142,7 @@ func (r *folderResource) Create(ctx context.Context, req resource.CreateRequest,
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	in := m.input(ctx, &resp.Diagnostics)
+	in := m.input(ctx, &resp.Diagnostics, types.ObjectNull(iconStyleAttrTypes))
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -188,7 +191,7 @@ func (r *folderResource) Update(ctx context.Context, req resource.UpdateRequest,
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	in := plan.input(ctx, &resp.Diagnostics)
+	in := plan.input(ctx, &resp.Diagnostics, state.IconStyle)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -234,17 +237,18 @@ func (r *folderResource) ImportState(ctx context.Context, req resource.ImportSta
 // ---------- Data sources ----------
 
 type folderDS struct {
-	ID          string   `tfsdk:"id"`
-	Name        string   `tfsdk:"name"`
-	Icon        string   `tfsdk:"icon"`
-	Description string   `tfsdk:"description"`
-	ParentID    string   `tfsdk:"parent_id"`
-	Position    int64    `tfsdk:"position"`
-	Depth       int64    `tfsdk:"depth"`
-	SharedWith  []string `tfsdk:"shared_with"`
-	ShareRoot   bool     `tfsdk:"share_root"`
-	OwnerID     string   `tfsdk:"owner_id"`
-	ViewCount   int64    `tfsdk:"view_count"`
+	ID          string      `tfsdk:"id"`
+	Name        string      `tfsdk:"name"`
+	Icon        string      `tfsdk:"icon"`
+	IconStyle   iconStyleDS `tfsdk:"icon_style"`
+	Description string      `tfsdk:"description"`
+	ParentID    string      `tfsdk:"parent_id"`
+	Position    int64       `tfsdk:"position"`
+	Depth       int64       `tfsdk:"depth"`
+	SharedWith  []string    `tfsdk:"shared_with"`
+	ShareRoot   bool        `tfsdk:"share_root"`
+	OwnerID     string      `tfsdk:"owner_id"`
+	ViewCount   int64       `tfsdk:"view_count"`
 }
 
 func folderDSOf(v *client.Folder) folderDS {
@@ -252,7 +256,7 @@ func folderDSOf(v *client.Folder) folderDS {
 	if v.ParentID != nil {
 		parent = *v.ParentID
 	}
-	return folderDS{ID: v.ID, Name: v.Name, Icon: v.Icon, Description: v.Description, ParentID: parent, Position: v.Position,
+	return folderDS{ID: v.ID, Name: v.Name, Icon: v.Icon, IconStyle: iconStyleDSOf(v.IconStyle), Description: v.Description, ParentID: parent, Position: v.Position,
 		Depth: v.Depth, SharedWith: sortedStrings(v.SharedWith), ShareRoot: v.ShareRoot, OwnerID: v.OwnerID, ViewCount: v.ViewCount}
 }
 
@@ -261,6 +265,7 @@ func folderDSAttrs(lookup bool) map[string]dschema.Attribute {
 		"id":          dschema.StringAttribute{Computed: true, MarkdownDescription: "Folder id (`vfd_…`)."},
 		"name":        dschema.StringAttribute{Computed: true, MarkdownDescription: "Display name."},
 		"icon":        dschema.StringAttribute{Computed: true, MarkdownDescription: "A lucide name or any Iconify name `set:name`; empty shows a folder."},
+		"icon_style":  iconStyleDSAttr(),
 		"description": dschema.StringAttribute{Computed: true, MarkdownDescription: "Free-text description."},
 		"parent_id":   dschema.StringAttribute{Computed: true, MarkdownDescription: "The folder it is in, in the token's user's tree; empty at the top level."},
 		"position":    dschema.Int64Attribute{Computed: true, MarkdownDescription: "Order among the folders with the same parent."},

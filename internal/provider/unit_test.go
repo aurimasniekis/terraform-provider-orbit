@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"strings"
 	"sync"
 	"testing"
@@ -95,6 +96,12 @@ func schemaOf(t *testing.T, r resource.Resource) rschema.Schema {
 
 func rawOf(t *testing.T, s rschema.Schema, m any) tftypes.Value {
 	t.Helper()
+	// A zero types.Object has no attribute types; fixtures leave icon_style out.
+	if v := reflect.ValueOf(m); v.Kind() == reflect.Pointer && v.Elem().Kind() == reflect.Struct {
+		if f := v.Elem().FieldByName("IconStyle"); f.IsValid() && f.CanSet() && f.Type() == reflect.TypeOf(types.Object{}) && f.Interface().(types.Object).IsNull() && len(f.Interface().(types.Object).AttributeTypes(context.Background())) == 0 {
+			f.Set(reflect.ValueOf(types.ObjectNull(iconStyleAttrTypes)))
+		}
+	}
 	st := tfsdk.State{Schema: s, Raw: tftypes.NewValue(s.Type().TerraformType(context.Background()), nil)}
 	if d := st.Set(context.Background(), m); d.HasError() {
 		t.Fatal(d)

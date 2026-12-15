@@ -106,6 +106,17 @@ func (c *Client) Call(ctx context.Context, o Operation, in, out any, ifMatch int
 // Orbit repository). Only fields the provider manages or exposes are listed.
 // TestModelsMatchSpec checks every JSON field against its schema.
 
+// IconStyle is how an icon is drawn. When sent it is sent in full: the server
+// replaces the whole style with what is sent, so the zero value resets it.
+// The provider leaves it out when there is nothing to set or reset, which
+// keeps it working with Orbit before v0.4.0.
+type IconStyle struct {
+	Color  string `json:"color"`
+	Rotate int64  `json:"rotate"`
+	HFlip  bool   `json:"h_flip"`
+	VFlip  bool   `json:"v_flip"`
+}
+
 // LabelValue is one ordered value of an enum label key.
 type LabelValue struct {
 	Value string `json:"value"`
@@ -120,6 +131,7 @@ type LabelKey struct {
 	Name      string       `json:"name"`
 	Type      string       `json:"type"`
 	Icon      string       `json:"icon"`
+	IconStyle IconStyle    `json:"icon_style"`
 	Values    []LabelValue `json:"values"`
 	Position  int64        `json:"position"`
 	ItemCount int64        `json:"item_count"`
@@ -128,12 +140,14 @@ type LabelKey struct {
 
 // LabelKeyInput creates or replaces a label key.
 type LabelKeyInput struct {
-	Key      string       `json:"key,omitempty"`
-	Name     string       `json:"name,omitempty"`
-	Type     string       `json:"type,omitempty"`
-	Icon     string       `json:"icon"`
-	Values   []LabelValue `json:"values"`
-	Position *int64       `json:"position,omitempty"`
+	Key  string `json:"key,omitempty"`
+	Name string `json:"name,omitempty"`
+	Type string `json:"type,omitempty"`
+	Icon string `json:"icon"`
+	// IconStyle nil keeps the style; the provider always sends it.
+	IconStyle *IconStyle   `json:"icon_style,omitempty"`
+	Values    []LabelValue `json:"values"`
+	Position  *int64       `json:"position,omitempty"`
 }
 
 // View is a saved view (system or custom).
@@ -143,6 +157,7 @@ type View struct {
 	Slug          string         `json:"slug"`
 	Name          string         `json:"name"`
 	Icon          string         `json:"icon"`
+	IconStyle     IconStyle      `json:"icon_style"`
 	Description   string         `json:"description"`
 	Filter        string         `json:"filter"`
 	Layout        string         `json:"layout"`
@@ -163,6 +178,7 @@ type ViewInput struct {
 	Slug          string         `json:"slug,omitempty"`
 	Name          string         `json:"name"`
 	Icon          string         `json:"icon"`
+	IconStyle     *IconStyle     `json:"icon_style,omitempty"`
 	Description   string         `json:"description"`
 	Filter        string         `json:"filter"`
 	Layout        string         `json:"layout,omitempty"`
@@ -183,6 +199,7 @@ type Folder struct {
 	ParentID    *string   `json:"parent_id"`
 	Name        string    `json:"name"`
 	Icon        string    `json:"icon"`
+	IconStyle   IconStyle `json:"icon_style"`
 	Description string    `json:"description"`
 	Position    int64     `json:"position"`
 	SharedWith  []string  `json:"shared_with"`
@@ -197,12 +214,13 @@ type Folder struct {
 // FolderInput creates or replaces a folder. ParentID "" is the top level; nil
 // keeps a folder where it is. Position nil puts a new or moved folder last.
 type FolderInput struct {
-	Name        string   `json:"name"`
-	Icon        string   `json:"icon"`
-	Description string   `json:"description"`
-	ParentID    *string  `json:"parent_id,omitempty"`
-	Position    *int64   `json:"position,omitempty"`
-	SharedWith  []string `json:"shared_with"`
+	Name        string     `json:"name"`
+	Icon        string     `json:"icon"`
+	IconStyle   *IconStyle `json:"icon_style,omitempty"`
+	Description string     `json:"description"`
+	ParentID    *string    `json:"parent_id,omitempty"`
+	Position    *int64     `json:"position,omitempty"`
+	SharedWith  []string   `json:"shared_with"`
 }
 
 // OAuthClient is a registered OAuth client; the provider manages the static
@@ -279,6 +297,7 @@ type Person struct {
 	UserID      string         `json:"user_id,omitempty"`
 	Color       string         `json:"color"`
 	Icon        string         `json:"icon"`
+	IconStyle   IconStyle      `json:"icon_style"`
 	Webhook     *PersonWebhook `json:"webhook"`
 	Revision    int64          `json:"revision"`
 }
@@ -295,6 +314,7 @@ type PersonInput struct {
 	DisplayName string            `json:"display_name,omitempty"`
 	Color       string            `json:"color,omitempty"`
 	Icon        string            `json:"icon,omitempty"`
+	IconStyle   *IconStyle        `json:"icon_style,omitempty"`
 	URL         string            `json:"url"`
 	Enabled     *bool             `json:"enabled,omitempty"`
 	When        string            `json:"when,omitempty"`
@@ -308,6 +328,7 @@ type PersonPatch struct {
 	DisplayName *string            `json:"display_name,omitempty"`
 	Color       *string            `json:"color,omitempty"`
 	Icon        *string            `json:"icon,omitempty"`
+	IconStyle   *IconStyle         `json:"icon_style,omitempty"`
 	URL         *string            `json:"url,omitempty"`
 	Enabled     *bool              `json:"enabled,omitempty"`
 	When        *string            `json:"when,omitempty"`

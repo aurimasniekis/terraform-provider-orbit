@@ -37,14 +37,15 @@ type labelValueModel struct {
 }
 
 type labelKeyModel struct {
-	ID       types.String `tfsdk:"id"`
-	Key      types.String `tfsdk:"key"`
-	Name     types.String `tfsdk:"name"`
-	Type     types.String `tfsdk:"type"`
-	Icon     types.String `tfsdk:"icon"`
-	Values   types.List   `tfsdk:"values"`
-	Position types.Int64  `tfsdk:"position"`
-	Revision types.Int64  `tfsdk:"revision"`
+	ID        types.String `tfsdk:"id"`
+	Key       types.String `tfsdk:"key"`
+	Name      types.String `tfsdk:"name"`
+	Type      types.String `tfsdk:"type"`
+	Icon      types.String `tfsdk:"icon"`
+	IconStyle types.Object `tfsdk:"icon_style"`
+	Values    types.List   `tfsdk:"values"`
+	Position  types.Int64  `tfsdk:"position"`
+	Revision  types.Int64  `tfsdk:"revision"`
 }
 
 var labelKeyFields = map[string]string{"key": "key", "name": "name", "type": "type", "icon": "icon", "values": "values", "position": "position"}
@@ -83,6 +84,7 @@ func (r *labelKeyResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 			"type": schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("text"),
 				Validators:          []validator.String{stringvalidator.OneOf(labelKeyTypes...)},
 				MarkdownDescription: "Value type: `text` (default), `enum`, `number`, `date` or `duration`. Numbers sort numerically and enum keys by value order."},
+			"icon_style": iconStyleAttr(),
 			"icon": schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString(""),
 				Validators:          iconValidators(),
 				MarkdownDescription: "A lucide name or any Iconify name `set:name`, e.g. `flame`. Empty for none."},
@@ -132,8 +134,8 @@ func (r *labelKeyResource) ValidateConfig(ctx context.Context, req resource.Vali
 	}
 }
 
-func (m *labelKeyModel) input(ctx context.Context, diags *diagnostics) client.LabelKeyInput {
-	in := client.LabelKeyInput{Key: m.Key.ValueString(), Name: m.Name.ValueString(), Type: m.Type.ValueString(), Icon: m.Icon.ValueString(),
+func (m *labelKeyModel) input(ctx context.Context, diags *diagnostics, prior types.Object) client.LabelKeyInput {
+	in := client.LabelKeyInput{Key: m.Key.ValueString(), Name: m.Name.ValueString(), Type: m.Type.ValueString(), Icon: m.Icon.ValueString(), IconStyle: iconStyleInput(m.IconStyle, prior),
 		Values: []client.LabelValue{}}
 	if !m.Position.IsNull() && !m.Position.IsUnknown() {
 		p := m.Position.ValueInt64()
@@ -175,6 +177,7 @@ func (m *labelKeyModel) from(ctx context.Context, v *client.LabelKey, diags *dia
 	m.Name = types.StringValue(v.Name)
 	m.Type = types.StringValue(v.Type)
 	m.Icon = types.StringValue(v.Icon)
+	m.IconStyle = iconStyleObjectOf(v.IconStyle)
 	m.Values = types.ListValueMust(labelValueType, elems)
 	m.Position = types.Int64Value(v.Position)
 	m.Revision = types.Int64Value(v.Revision)
@@ -186,7 +189,7 @@ func (r *labelKeyResource) Create(ctx context.Context, req resource.CreateReques
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	in := m.input(ctx, &resp.Diagnostics)
+	in := m.input(ctx, &resp.Diagnostics, types.ObjectNull(iconStyleAttrTypes))
 	if m.Name.IsUnknown() {
 		in.Name = ""
 	}
@@ -241,7 +244,7 @@ func (r *labelKeyResource) Update(ctx context.Context, req resource.UpdateReques
 		return
 	}
 	id := state.ID.ValueString()
-	in := plan.input(ctx, &resp.Diagnostics)
+	in := plan.input(ctx, &resp.Diagnostics, state.IconStyle)
 	var out client.LabelKey
 	err := writeWithRetry(ctx, &resp.Diagnostics, "label key", state.Revision.ValueInt64(), r.reread(id), func(ctx context.Context, rev int64) error {
 		return r.c.Call(ctx, client.OpUpdateLabelKey, in, &out, rev, id)
@@ -293,13 +296,14 @@ type labelKeyDS struct {
 	Name      string         `tfsdk:"name"`
 	Type      string         `tfsdk:"type"`
 	Icon      string         `tfsdk:"icon"`
+	IconStyle iconStyleDS    `tfsdk:"icon_style"`
 	Values    []labelValueDS `tfsdk:"values"`
 	Position  int64          `tfsdk:"position"`
 	ItemCount int64          `tfsdk:"item_count"`
 }
 
 func labelKeyDSOf(v *client.LabelKey) labelKeyDS {
-	out := labelKeyDS{ID: v.ID, Key: v.Key, Name: v.Name, Type: v.Type, Icon: v.Icon, Position: v.Position, ItemCount: v.ItemCount,
+	out := labelKeyDS{ID: v.ID, Key: v.Key, Name: v.Name, Type: v.Type, Icon: v.Icon, IconStyle: iconStyleDSOf(v.IconStyle), Position: v.Position, ItemCount: v.ItemCount,
 		Values: []labelValueDS{}}
 	for _, x := range v.Values {
 		out.Values = append(out.Values, labelValueDS{Value: x.Value, Name: x.Name, Color: x.Color})
@@ -309,11 +313,12 @@ func labelKeyDSOf(v *client.LabelKey) labelKeyDS {
 
 func labelKeyDSAttrs(lookup bool) map[string]dschema.Attribute {
 	attrs := map[string]dschema.Attribute{
-		"id":   dschema.StringAttribute{Computed: true, MarkdownDescription: "Label key id (`lbk_…`)."},
-		"key":  dschema.StringAttribute{Computed: true, MarkdownDescription: "The key used in labels and filters."},
-		"name": dschema.StringAttribute{Computed: true, MarkdownDescription: "Display name."},
-		"type": dschema.StringAttribute{Computed: true, MarkdownDescription: "`text`, `enum`, `number`, `date` or `duration`."},
-		"icon": dschema.StringAttribute{Computed: true, MarkdownDescription: "A lucide name or any Iconify name `set:name`."},
+		"id":         dschema.StringAttribute{Computed: true, MarkdownDescription: "Label key id (`lbk_…`)."},
+		"key":        dschema.StringAttribute{Computed: true, MarkdownDescription: "The key used in labels and filters."},
+		"name":       dschema.StringAttribute{Computed: true, MarkdownDescription: "Display name."},
+		"type":       dschema.StringAttribute{Computed: true, MarkdownDescription: "`text`, `enum`, `number`, `date` or `duration`."},
+		"icon":       dschema.StringAttribute{Computed: true, MarkdownDescription: "A lucide name or any Iconify name `set:name`."},
+		"icon_style": iconStyleDSAttr(),
 		"values": dschema.ListNestedAttribute{Computed: true, MarkdownDescription: "The values in order; the order is the group and sort order in views. Empty for keys without listed values.",
 			NestedObject: dschema.NestedAttributeObject{Attributes: map[string]dschema.Attribute{
 				"value": dschema.StringAttribute{Computed: true, MarkdownDescription: "The stored label value, e.g. `high`."},

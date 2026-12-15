@@ -63,6 +63,7 @@ output "home_bot_secret" {
 - `headers_wo` (Map of String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) Write-only static headers sent with every delivery, e.g. an API key (at most 10). Never stored in plan or state. Sent on create, when the set of names changes, and when `headers_wo_version` changes. Leaving it out removes them.
 - `headers_wo_version` (Number) Change this number to send `headers_wo` again (Terraform cannot see write-only values).
 - `icon` (String) Avatar icon: a lucide name, e.g. `bot`, or any Iconify name `set:name`. Empty shows initials.
+- `icon_style` (Attributes) How the icon is drawn. Removing the block (or a field) resets it to the default: the colour of the surrounding text, upright, not flipped. Needs Orbit v0.4.0. (see [below for nested schema](#nestedatt--icon_style))
 - `rotate` (Map of String) Arbitrary values; any change rotates the signing secret (like `keepers`). The previous secret keeps signing deliveries for 24 hours.
 - `when` (String) Filter expression: the persona fires only for items that match, e.g. `labels.room != nil`. Empty matches every item. Checked with the server at plan time.
 
@@ -74,6 +75,16 @@ output "home_bot_secret" {
 - `previous_secret_expires_at` (String) After a rotation, deliveries are also signed with the previous secret until this time (RFC 3339).
 - `revision` (Number) Server revision. Updates and deletes send it as `If-Match`. When the object changed after the last refresh, the provider re-reads it once, applies the configuration over the change and warns.
 - `secret` (String, Sensitive) Signing secret (`whsec_…`) for verifying `Orbit-Signature`. Returned by Orbit only on create and rotation; null after an import.
+
+<a id="nestedatt--icon_style"></a>
+### Nested Schema for `icon_style`
+
+Optional:
+
+- `color` (String) A colour token (`neutral`, `primary`, `time`, `location`, `urgent`, `mcp`) or a custom `#rrggbb`. Orbit compares hex colours case-sensitively and returns them as sent, so `#FF0000` and `#ff0000` are different values; keep one case. Empty (default) is the colour of the surrounding text.
+- `h_flip` (Boolean) Mirror the icon horizontally. Default `false`.
+- `rotate` (Number) Clockwise rotation in degrees: `0` (default), `90`, `180` or `270`.
+- `v_flip` (Boolean) Mirror the icon vertically. Default `false`.
 
 ## Import
 

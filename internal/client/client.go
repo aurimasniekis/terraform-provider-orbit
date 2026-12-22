@@ -308,7 +308,7 @@ func (c *Client) apiError(status int, header http.Header, data []byte) *Error {
 		return e
 	}
 	e.Message = c.Redact(e.Message)
-	// An entry that names no field, location or message and says nothing would
+	// An entry that has no field, location or message and says nothing would
 	// replace the message with an empty one.
 	e.Fields = slices.DeleteFunc(d.Fields, func(f FieldError) bool { return f.Field == "" && f.Location == "" && f.Message == "" })
 	if len(e.Fields) == 0 {

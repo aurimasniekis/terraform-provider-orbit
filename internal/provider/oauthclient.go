@@ -81,7 +81,8 @@ func (r *oauthClientResource) Schema(_ context.Context, _ resource.SchemaRequest
 			"redirect_uris": schema.SetAttribute{ElementType: types.StringType, Required: true,
 				Validators: []validator.Set{setvalidator.SizeBetween(1, 10), setvalidator.ValueStringsAre(stringvalidator.LengthBetween(1, 2048))},
 				MarkdownDescription: "Redirect URIs, matched exactly. `https`, or `http` on `localhost`, `127.0.0.1` or `[::1]` (any port); " +
-					"hosts must pass the server's `mcp.oauth.redirect_hosts`. Changing them drops the client's pending authorization requests."},
+					"printable ASCII, no spaces or backslashes; hosts must pass the server's `mcp.oauth.redirect_hosts`. " +
+					"Changing them drops the client's pending authorization requests."},
 			"scopes": schema.SetAttribute{ElementType: types.StringType, Optional: true, Computed: true,
 				PlanModifiers: []planmodifier.Set{setplanmodifier.UseStateForUnknown()},
 				Validators:    []validator.Set{setvalidator.SizeBetween(1, 16)},

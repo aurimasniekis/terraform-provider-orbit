@@ -237,6 +237,8 @@ it:
 - every operation the client uses must exist in the specification;
 - the client models must match the specification's schemas.
 
+CI also runs them against the released Orbit v0.4.1 binary, so the provider keeps working with it.
+
 After an API change in Orbit: `make sync-spec`, update the models, `make test`.
 
 ### Documentation

@@ -57,7 +57,7 @@ output "dashboard_client_secret" {
 ### Required
 
 - `client_name` (String) Name shown to users on the consent page.
-- `redirect_uris` (Set of String) Redirect URIs, matched exactly. `https`, or `http` on `localhost`, `127.0.0.1` or `[::1]` (any port); hosts must pass the server's `mcp.oauth.redirect_hosts`. Changing them drops the client's pending authorization requests.
+- `redirect_uris` (Set of String) Redirect URIs, matched exactly. `https`, or `http` on `localhost`, `127.0.0.1` or `[::1]` (any port); printable ASCII, no spaces or backslashes; hosts must pass the server's `mcp.oauth.redirect_hosts`. Changing them drops the client's pending authorization requests.
 
 ### Optional
 

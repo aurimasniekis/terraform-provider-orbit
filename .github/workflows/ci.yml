@@ -66,3 +66,42 @@ jobs:
           TF_ACC: "1"
           ORBIT_ACC_ICONIFY: "1"
         run: go test -count=1 -timeout 30m ./...
+
+  # The released Orbit that users may still run when they install a newer
+  # provider (it answers errors with the older envelope). The released binary
+  # is used and ORBIT_APP_DIR is left unset, so the vendored-spec comparison
+  # is skipped.
+  acceptance-released:
+    runs-on: ubuntu-24.04
+    needs: unit
+    env:
+      ORBIT_VERSION: "0.4.1"
+      # sha256 of orbit_0.4.1_linux_amd64.tar.gz; change it with ORBIT_VERSION.
+      ORBIT_SHA256: b41769392ecfaa0462cf95aecf7f9642705455f73e215672e9bfa4af4ba1529a
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: "1.14.*"
+          terraform_wrapper: false
+      - name: Download the released orbit binary
+        run: |
+          archive="orbit_${ORBIT_VERSION}_linux_amd64.tar.gz"
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 -o "$archive" "https://github.com/aurimasniekis/go-orbit/releases/download/v${ORBIT_VERSION}/$archive"
+          echo "$ORBIT_SHA256  $archive" | sha256sum -c -
+          mkdir orbit-release
+          tar -xzf "$archive" -C orbit-release
+          bin="$(find "$PWD/orbit-release" -type f -name orbit)"
+          "$bin" version
+          echo "ORBIT_APP_BIN=$bin" >> "$GITHUB_ENV"
+      - name: Acceptance tests (released orbit server, offline)
+        env:
+          TF_ACC: "1"
+          ORBIT_ACC_ICONIFY: "1"
+        run: go test -count=1 -timeout 30m ./...

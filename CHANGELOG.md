@@ -4,6 +4,8 @@
 
 - API errors are read from both Orbit's error envelope and RFC 9457 problem documents (`application/problem+json`), which
   a later Orbit release will answer with. Install this version before upgrading to it.
+- A field error without a name no longer shows as `: message`, and one without a message shows the general message
+  instead of an empty one.
 
 ## 0.4.0 - 2026-12-15
 

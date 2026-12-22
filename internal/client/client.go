@@ -133,11 +133,19 @@ func (e *Error) Error() string {
 	}
 	b.WriteString(")")
 	for _, f := range e.Fields {
+		msg := f.Message
+		if msg == "" {
+			msg = e.Message
+		}
 		loc := f.Location
 		if loc == "" {
 			loc = f.Field
 		}
-		fmt.Fprintf(&b, "\n  %s: %s", loc, f.Message)
+		if loc == "" {
+			fmt.Fprintf(&b, "\n  %s", msg)
+			continue
+		}
+		fmt.Fprintf(&b, "\n  %s: %s", loc, msg)
 	}
 	return b.String()
 }

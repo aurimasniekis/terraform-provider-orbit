@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- API errors are read from both Orbit's error envelope and RFC 9457 problem documents (`application/problem+json`), which
+  a later Orbit release will answer with. Install this version before upgrading to it.
+
 ## 0.4.0 - 2026-12-15
 
 Needs Orbit v0.4.0 for `icon_style`.

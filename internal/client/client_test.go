@@ -499,3 +499,46 @@ func TestTransportErrorDoesNotLeakQuery(t *testing.T) {
 		t.Fatalf("%v", err)
 	}
 }
+
+// TestFieldErrorText covers a field error with and without a name or a
+// message, in both error formats: the name is left out when there is none,
+// and the general message stands in for a missing field message.
+func TestFieldErrorText(t *testing.T) {
+	const head = "bad (HTTP 422, invalid_filter, request req_1)"
+	envelope := func(entries string) string {
+		return `{"error":{"code":"invalid_filter","message":"bad","request_id":"req_1","details":{"fields":[` + entries + `]}}}`
+	}
+	problem := func(entries string) string {
+		return `{"title":"Unprocessable Entity","status":422,"detail":"bad","code":"invalid_filter","request_id":"req_1","errors":[` + entries + `]}`
+	}
+	formats := []struct {
+		name, key string
+		body      func(string) string
+	}{
+		{"envelope", "message", envelope},
+		{"problem", "detail", problem},
+	}
+	tests := []struct {
+		name, want string
+		entry      func(key string) string
+	}{
+		{"named", head + "\n  body.filter: unknown field",
+			func(key string) string {
+				return `{"field":"filter","location":"body.filter","` + key + `":"unknown field"}`
+			}},
+		{"named without message", head + "\n  body.filter: bad",
+			func(string) string { return `{"field":"filter","location":"body.filter"}` }},
+		{"without name", head + "\n  unknown field",
+			func(key string) string { return `{"` + key + `":"unknown field"}` }},
+	}
+	for _, f := range formats {
+		for _, tt := range tests {
+			t.Run(f.name+" "+tt.name, func(t *testing.T) {
+				e := errorFrom(t, 422, nil, f.body(tt.entry(f.key)))
+				if got := e.Error(); got != tt.want {
+					t.Fatalf("got %q\nwant %q", got, tt.want)
+				}
+			})
+		}
+	}
+}

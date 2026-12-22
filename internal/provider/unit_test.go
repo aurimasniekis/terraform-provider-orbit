@@ -704,3 +704,58 @@ func TestPulseRuleExpressionsCheckedAtPlan(t *testing.T) {
 		t.Fatalf("%v %s", d, d.Detail())
 	}
 }
+
+// TestAddAPIErrorFieldText covers a field error with and without a name or a
+// message, in both error formats, through the HTTP client.
+func TestAddAPIErrorFieldText(t *testing.T) {
+	envelope := func(entries string) string {
+		return `{"error":{"code":"invalid_filter","message":"bad","request_id":"req_1","details":{"fields":[` + entries + `]}}}`
+	}
+	problem := func(entries string) string {
+		return `{"title":"Unprocessable Entity","status":422,"detail":"bad","code":"invalid_filter","request_id":"req_1","errors":[` + entries + `]}`
+	}
+	formats := []struct {
+		name, key string
+		body      func(string) string
+	}{
+		{"envelope", "message", envelope},
+		{"problem", "detail", problem},
+	}
+	tests := []struct {
+		name, want string
+		attr       bool
+		entry      func(key string) string
+	}{
+		{"named", "filter: unknown field (request req_1)", true,
+			func(key string) string {
+				return `{"field":"filter","location":"body.filter","` + key + `":"unknown field"}`
+			}},
+		{"named without message", "filter: bad (request req_1)", true,
+			func(string) string { return `{"field":"filter","location":"body.filter"}` }},
+		{"without name", "unknown field (request req_1)", false,
+			func(key string) string { return `{"` + key + `":"unknown field"}` }},
+	}
+	for _, f := range formats {
+		for _, tt := range tests {
+			t.Run(f.name+" "+tt.name, func(t *testing.T) {
+				body := f.body(tt.entry(f.key))
+				_, c := newFakeAPI(t, map[string]func(int, *http.Request) (int, string){
+					"POST /views": func(int, *http.Request) (int, string) { return http.StatusUnprocessableEntity, body },
+				})
+				err := c.Call(context.Background(), client.OpCreateView, map[string]string{"filter": "x"}, nil, 0)
+				var d diag.Diagnostics
+				addAPIError(&d, "Cannot create view", err, viewFields)
+				if d.ErrorsCount() != 1 || d[0].Summary() != "Cannot create view" || d[0].Detail() != tt.want {
+					t.Fatalf("got %v, want detail %q", d, tt.want)
+				}
+				_, isAttr := d[0].(diag.DiagnosticWithPath)
+				if isAttr != tt.attr {
+					t.Fatalf("attribute diagnostic = %v, want %v", isAttr, tt.attr)
+				}
+				if wp, ok := d[0].(diag.DiagnosticWithPath); ok && !wp.Path().Equal(path.Root("filter")) {
+					t.Fatalf("path %v", wp.Path())
+				}
+			})
+		}
+	}
+}

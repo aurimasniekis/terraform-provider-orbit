@@ -49,7 +49,14 @@ func addAPIError(diags *diag.Diagnostics, summary string, err error, fields map[
 		if name == "" {
 			name = strings.TrimPrefix(f.Location, "body.")
 		}
-		msg := fmt.Sprintf("%s: %s", name, f.Message)
+		text := f.Message
+		if text == "" {
+			text = e.Message
+		}
+		msg := text
+		if name != "" {
+			msg = name + ": " + text
+		}
 		if e.Code == "invalid_filter" && e.Position >= 0 {
 			msg += fmt.Sprintf(" (at position %d)", e.Position)
 		}

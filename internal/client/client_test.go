@@ -293,6 +293,8 @@ func TestEmptyFieldErrorsAreDropped(t *testing.T) {
 		{entries: `[{"name":"age","reason":"bad"}]`},
 		{entries: `[{},{"message":"too short"},null]`, want: []FieldError{{Message: "too short"}}},
 		{entries: `[{"field":"age"},{}]`, want: []FieldError{{Field: "age"}}},
+		{entries: `[{"location":"body.filter"}]`, want: []FieldError{{Location: "body.filter"}}},
+		{entries: `[{},{"location":"body.filter"},null]`, want: []FieldError{{Location: "body.filter"}}},
 	}
 	for _, tt := range tests {
 		for _, problem := range []bool{false, true} {

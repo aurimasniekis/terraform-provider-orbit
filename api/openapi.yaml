@@ -666,6 +666,30 @@ components:
       required:
         - title
       type: object
+    CreateUploadLink:
+      additionalProperties: false
+      properties:
+        content_type:
+          description: Declared type. The server sniffs the content; this only distinguishes audio from video in shared containers.
+          maxLength: 127
+          type: string
+        filename:
+          description: File name to show. When omitted, the name comes from the upload URL (curl --upload-file appends the local file name to a URL that ends in /), else attachment.
+          maxLength: 255
+          type: string
+        item_id:
+          description: The item to attach the file to.
+          maxLength: 64
+          minLength: 1
+          type: string
+        size:
+          description: Exact size of the file in bytes. When given, an upload of any other size is refused and nothing is stored.
+          format: int64
+          minimum: 0
+          type: integer
+      required:
+        - item_id
+      type: object
     Delivery:
       additionalProperties: false
       properties:
@@ -1029,32 +1053,6 @@ components:
       required:
         - deleted
       type: object
-    Error:
-      additionalProperties: false
-      properties:
-        error:
-          $ref: "#/components/schemas/ErrorInfo"
-      required:
-        - error
-      type: object
-    ErrorInfo:
-      additionalProperties: false
-      properties:
-        code:
-          description: Stable machine-readable error code.
-          type: string
-        details:
-          description: Optional structured details.
-        message:
-          description: Human-readable message. Never contains secrets.
-          type: string
-        request_id:
-          description: Correlates with server logs.
-          type: string
-      required:
-        - code
-        - message
-      type: object
     ExprError:
       additionalProperties: false
       properties:
@@ -1097,6 +1095,42 @@ components:
         - position
         - line
         - column
+      type: object
+    ExpressionIssue:
+      additionalProperties: false
+      properties:
+        column:
+          format: int64
+          type: integer
+        field:
+          description: when, target or fields.<name>.
+          type: string
+        line:
+          format: int64
+          type: integer
+        message:
+          type: string
+        position:
+          description: Offset into the expression in UTF-16 code units.
+          format: int64
+          type: integer
+      required:
+        - field
+        - position
+        - line
+        - column
+        - message
+      type: object
+    FieldError:
+      additionalProperties: false
+      properties:
+        field:
+          type: string
+        message:
+          type: string
+      required:
+        - field
+        - message
       type: object
     FieldOutcome:
       additionalProperties: false
@@ -1913,6 +1947,17 @@ components:
           type: string
       required:
         - value
+      type: object
+    LegacyError:
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+      required:
+        - code
+        - message
       type: object
     LinksOutBody:
       additionalProperties: false
@@ -3175,6 +3220,57 @@ components:
       required:
         - url
       type: object
+    ProblemError:
+      additionalProperties: false
+      properties:
+        code:
+          description: Stable machine-readable error code
+          type: string
+        current_etag:
+          description: The object's current entity tag, quotes included, when known (code revision_mismatch).
+          type: string
+        detail:
+          type: string
+        error:
+          $ref: "#/components/schemas/LegacyError"
+          deprecated: true
+          description: Code and detail once more, for web UI tabs loaded before errors became problem documents (code csrf_invalid only). Will be removed.
+        errors:
+          items:
+            $ref: "#/components/schemas/FieldError"
+          type: array
+        expressions:
+          description: Every expression of a Pulse rule that does not compile (code invalid_expression).
+          items:
+            $ref: "#/components/schemas/ExpressionIssue"
+          type: array
+        instance:
+          type: string
+        position:
+          description: "Where a filter or expression is wrong: an offset into it in UTF-16 code units."
+          format: int64
+          type: integer
+        request_id:
+          description: Correlates with server logs; the same as the X-Request-ID header.
+          type: string
+        retry_after_seconds:
+          description: Seconds to wait before trying again; the same as the Retry-After header (code rate_limited).
+          format: int64
+          type: integer
+        status:
+          format: int64
+          type: integer
+        title:
+          type: string
+        type:
+          description: URI identifying the problem type
+          type: string
+      required:
+        - type
+        - title
+        - status
+        - code
+      type: object
     PromoteInput:
       additionalProperties: false
       properties:
@@ -4143,6 +4239,40 @@ components:
           minItems: 1
           type: array
       type: object
+    UploadLink:
+      additionalProperties: false
+      properties:
+        curl:
+          description: Ready command; replace the file path when the local file is elsewhere. It prints the attachment as JSON.
+          type: string
+        expires_at:
+          format: date-time
+          type: string
+        item_id:
+          type: string
+        max_bytes:
+          description: Largest file the link accepts (the declared size when one was given).
+          format: int64
+          type: integer
+        method:
+          enum:
+            - PUT
+          type: string
+        upload_id:
+          description: Upload link id (upl_…); not a credential.
+          type: string
+        url:
+          description: Send the file's raw bytes here with PUT (or POST), with no other credentials. Append /<file name> to name the file. Works for one request, until expires_at.
+          type: string
+      required:
+        - upload_id
+        - item_id
+        - url
+        - method
+        - expires_at
+        - max_bytes
+        - curl
+      type: object
     User:
       additionalProperties: false
       properties:
@@ -4450,7 +4580,7 @@ components:
       name: __Host-orbit_session
       type: apiKey
 info:
-  description: "Public Management API for Orbit, a personal life-capture app: items (tasks, notes, reminders, ideas, links), labels, tags, views, attachments, settings, users and tokens. The web UI and the MCP server use this API. Errors use the envelope {\"error\":{code,message,request_id,details}}. Mutable objects carry a revision; send it back as If-Match to update."
+  description: "Public Management API for Orbit, a personal life-capture app: items (tasks, notes, reminders, ideas, links), labels, tags, views, attachments, settings, users and tokens. The web UI and the MCP server use this API. Errors are RFC 9457 problem documents (application/problem+json) with a stable code and a request_id. Mutable objects carry a revision; send it back as If-Match to update."
   license:
     identifier: Apache-2.0
     name: Apache-2.0
@@ -4480,9 +4610,9 @@ paths:
           description: OK
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: List attachments
       tags:
@@ -4492,7 +4622,7 @@ paths:
       x-permission: items.read
   /attachments/upload:
     post:
-      description: Stores a file sent as base64 (content_base64) or fetched from a public URL (url), and attaches it to item_id when given. Without item_id the upload waits to be linked through attachment_ids on create-item or capture, and is deleted after 24 hours if never linked. The type is sniffed from the content; images get a thumbnail. Up to 25 MiB.
+      description: "Stores a file sent as base64 (content_base64) or fetched from a public URL (url), and attaches it to item_id when given. Only for small files: for anything larger than a few KB, or a file on your own disk, use create-upload-link (MCP: create_upload) and send the file with curl instead of putting its bytes in this call. Without item_id the upload waits to be linked through attachment_ids on create-item or capture, and is deleted after 24 hours if never linked. The type is sniffed from the content; images get a thumbnail. Up to 25 MiB."
       operationId: upload-attachment
       requestBody:
         content:
@@ -4513,15 +4643,44 @@ paths:
                 type: string
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Attach a file
       tags:
         - Attachments
       x-mcp-class: write
       x-mcp-tool: attach
+      x-permission: items.write
+  /attachments/upload-links:
+    post:
+      description: "Returns a single-use URL on this server that attaches one file to item_id, so the file's bytes never pass through a tool call. Send the raw file there from a shell with the returned curl command (curl --upload-file FILE URL): no other credentials are needed, and the reply is the stored attachment as JSON. The link works for one request and expires after 15 minutes. The upload acts with this caller's permissions at the time of the upload; size and type rules are those of browser uploads. Give size to have any other size refused. Treat the URL as a secret until it is used."
+      operationId: create-upload-link
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateUploadLink"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UploadLink"
+          description: Created
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      summary: Create an upload link
+      tags:
+        - Attachments
+      x-mcp-class: write
+      x-mcp-tool: create_upload
       x-permission: items.write
   /attachments/{id}:
     delete:
@@ -4547,9 +4706,9 @@ paths:
           description: No Content
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Delete an attachment
       tags:
@@ -4582,9 +4741,9 @@ paths:
                 type: string
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Get attachment metadata
       tags:
@@ -4629,9 +4788,9 @@ paths:
                 type: string
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Update attachment metadata
       tags:
@@ -4701,9 +4860,9 @@ paths:
           description: OK
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: List audit log entries
       tags:
@@ -4723,9 +4882,9 @@ paths:
           description: OK
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: List your linked single sign-on identities
       tags:
@@ -4746,9 +4905,9 @@ paths:
           description: No Content
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Unlink a single sign-on identity
       tags:
@@ -4770,9 +4929,9 @@ paths:
           description: No Content
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Change your password
       tags:
@@ -4790,9 +4949,9 @@ paths:
           description: OK
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: List grantable permissions
       tags:
@@ -4821,9 +4980,9 @@ paths:
                 type: string
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Confirm your identity for sensitive actions
       tags:
@@ -4841,9 +5000,9 @@ paths:
           description: OK
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Replace recovery codes
       tags:
@@ -4872,9 +5031,9 @@ paths:
                 type: string
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Complete sign-in with an authenticator or recovery code
       tags:
@@ -4892,9 +5051,9 @@ paths:
           description: OK
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: List your active sessions
       tags:
@@ -4916,9 +5075,9 @@ paths:
           description: No Content
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: End a session
       tags:
@@ -4947,9 +5106,9 @@ paths:
                 type: string
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       security: []
       summary: Sign in with a password
@@ -4968,9 +5127,9 @@ paths:
                 type: string
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Sign out this session
       tags:
@@ -4984,9 +5143,9 @@ paths:
           description: No Content
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Turn off the authenticator
       tags:
@@ -5011,9 +5170,9 @@ paths:
           description: OK
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Enable the authenticator
       tags:
@@ -5032,9 +5191,9 @@ paths:
           description: OK
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Start authenticator enrolment
       tags:
@@ -5053,9 +5212,9 @@ paths:
           description: OK
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: List your calendar accounts
       tags:
@@ -5085,9 +5244,9 @@ paths:
                 type: string
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Connect a CalDAV account
       tags:
@@ -5119,9 +5278,9 @@ paths:
           description: No Content
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Disconnect a calendar account
       tags:
@@ -5154,9 +5313,9 @@ paths:
                 type: string
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Get a calendar account
       tags:
@@ -5201,9 +5360,9 @@ paths:
                 type: string
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Change a calendar account
       tags:
@@ -5233,9 +5392,9 @@ paths:
           description: OK
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: List an account's calendars
       tags:
@@ -5265,9 +5424,9 @@ paths:
           description: OK
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Check a calendar account
       tags:
@@ -5294,9 +5453,9 @@ paths:
           description: OK
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Check a filter expression
       tags:
@@ -5317,9 +5476,9 @@ paths:
           description: OK
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Integrations status
       tags:
@@ -5408,9 +5567,9 @@ paths:
           description: OK
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Find items
       tags:
@@ -5452,9 +5611,9 @@ paths:
                 type: string
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Create an item
       tags:
@@ -5497,9 +5656,9 @@ paths:
                 type: string
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Capture an item from free text
       tags:
@@ -5526,9 +5685,9 @@ paths:
           description: OK
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Preview how capture reads text
       tags:
@@ -5560,9 +5719,9 @@ paths:
           description: No Content
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Delete an item (move it to the trash)
       tags:
@@ -5595,9 +5754,9 @@ paths:
                 type: string
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Get an item
       tags:
@@ -5642,9 +5801,9 @@ paths:
                 type: string
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Change an item
       tags:
@@ -5684,9 +5843,9 @@ paths:
                 type: string
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Take an item off its calendar
       tags:
@@ -5731,9 +5890,9 @@ paths:
                 type: string
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Put an item on a calendar
       tags:
@@ -5774,9 +5933,9 @@ paths:
                 type: string
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Mark an item done
       tags:
@@ -5806,9 +5965,9 @@ paths:
           description: OK
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: List an item's reminders
       tags:
@@ -5847,9 +6006,9 @@ paths:
                 type: string
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Add a reminder to an item
       tags:
@@ -5889,9 +6048,9 @@ paths:
                 type: string
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Reopen a done or archived item
       tags:
@@ -5931,9 +6090,9 @@ paths:
                 type: string
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Restore an item from the trash
       tags:
@@ -5973,9 +6132,9 @@ paths:
                 type: string
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Remind me about an item later
       tags:
@@ -6015,9 +6174,9 @@ paths:
                 type: string
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Triage an item
       tags:
@@ -6046,9 +6205,9 @@ paths:
           description: OK
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: List label keys
       tags:
@@ -6078,9 +6237,9 @@ paths:
                 type: string
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Define a label key
       tags:
@@ -6112,9 +6271,9 @@ paths:
           description: No Content
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Delete a label key
       tags:
@@ -6147,9 +6306,9 @@ paths:
                 type: string
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Get a label key
       tags:
@@ -6194,9 +6353,9 @@ paths:
                 type: string
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Replace a label key
       tags:
@@ -6235,9 +6394,9 @@ paths:
           description: OK
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: List values used for a label key
       tags:
@@ -6264,9 +6423,9 @@ paths:
           description: OK
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Preview a link
       tags:
@@ -6305,9 +6464,9 @@ paths:
           description: OK
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: List mentionable handles
       tags:
@@ -6361,9 +6520,9 @@ paths:
           description: OK
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: List your notifications
       tags:
@@ -6388,9 +6547,9 @@ paths:
                 type: string
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Get your notification channels
       tags:
@@ -6427,9 +6586,9 @@ paths:
                 type: string
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Set your notification channels
       tags:
@@ -6470,9 +6629,9 @@ paths:
           description: OK
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Run a notification action
       tags:
@@ -6493,9 +6652,9 @@ paths:
           description: OK
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: List OAuth clients
       tags:
@@ -6523,9 +6682,9 @@ paths:
                 type: string
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Create a static OAuth client
       tags:
@@ -6548,9 +6707,9 @@ paths:
           description: No Content
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Delete an OAuth client
       tags:
@@ -6580,9 +6739,9 @@ paths:
                 type: string
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Get an OAuth client
       tags:
@@ -6623,9 +6782,9 @@ paths:
                 type: string
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Update a static OAuth client
       tags:
@@ -6662,9 +6821,9 @@ paths:
                 type: string
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Rotate a static client's secret
       tags:
@@ -6692,9 +6851,9 @@ paths:
           description: OK
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: List connected apps
       tags:
@@ -6716,9 +6875,9 @@ paths:
           description: No Content
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Disconnect an app
       tags:
@@ -6753,9 +6912,9 @@ paths:
           description: OK
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Show an app's connection request
       tags:
@@ -6796,9 +6955,9 @@ paths:
                 type: string
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Connect the app
       tags:
@@ -6838,9 +6997,9 @@ paths:
                 type: string
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Refuse the app
       tags:
@@ -6879,9 +7038,9 @@ paths:
           description: OK
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: List people
       tags:
@@ -6911,9 +7070,9 @@ paths:
                 type: string
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Create a webhook persona
       tags:
@@ -6951,9 +7110,9 @@ paths:
                 type: string
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Change your own person
       tags:
@@ -6985,9 +7144,9 @@ paths:
           description: No Content
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Delete a webhook persona
       tags:
@@ -7020,9 +7179,9 @@ paths:
                 type: string
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Get a person
       tags:
@@ -7067,9 +7226,9 @@ paths:
                 type: string
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Change a person or persona
       tags:
@@ -7107,9 +7266,9 @@ paths:
           description: OK
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Preview a delivery
       tags:
@@ -7149,9 +7308,9 @@ paths:
                 type: string
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Rotate a persona's signing secret
       tags:
@@ -7185,9 +7344,9 @@ paths:
           description: OK
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Send a test delivery
       tags:
@@ -7249,9 +7408,9 @@ paths:
           description: OK
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: List received Pulse events
       tags:
@@ -7281,9 +7440,9 @@ paths:
           description: OK
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Get a received Pulse event
       tags:
@@ -7304,9 +7463,9 @@ paths:
           description: OK
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: List Pulse rules
       tags:
@@ -7315,7 +7474,7 @@ paths:
       x-mcp-tool: list_pulse_rules
       x-permission: automations.manage
     post:
-      description: "A Pulse rule subscribes to a subject filter (e.g. evt.github.>) and, for each event whose when expression is true, creates an item (create_item) or changes one (update_item) for you, with source pulse; new items land in the Inbox unless triaged is set. Expressions are expr-lang over {subject, tokens, type, source, id, time, payload} with helpers default, json, parseTime, formatTime, unix, truncate and slug (docs/contracts/pulse.md). Every expression is compiled now: an invalid one is 422 invalid_expression with details.expressions [{field, message, position}] (position in UTF-16 code units). The subject must not match evt.orbit.>. Try a rule first with dry_run_pulse_rule."
+      description: "A Pulse rule subscribes to a subject filter (e.g. evt.github.>) and, for each event whose when expression is true, creates an item (create_item) or changes one (update_item) for you, with source pulse; new items land in the Inbox unless triaged is set. Expressions are expr-lang over {subject, tokens, type, source, id, time, payload} with helpers default, json, parseTime, formatTime, unix, truncate and slug (docs/contracts/pulse.md). Every expression is compiled now: an invalid one is 422 invalid_expression with expressions [{field, message, position}] (position in UTF-16 code units). The subject must not match evt.orbit.>. Try a rule first with dry_run_pulse_rule."
       operationId: create-pulse-rule
       requestBody:
         content:
@@ -7336,9 +7495,9 @@ paths:
                 type: string
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Create a Pulse rule
       tags:
@@ -7365,9 +7524,9 @@ paths:
           description: OK
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Try a Pulse rule on an event
       tags:
@@ -7399,9 +7558,9 @@ paths:
           description: No Content
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Delete a Pulse rule
       tags:
@@ -7434,9 +7593,9 @@ paths:
                 type: string
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Get a Pulse rule
       tags:
@@ -7481,9 +7640,9 @@ paths:
                 type: string
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Replace a Pulse rule
       tags:
@@ -7504,9 +7663,9 @@ paths:
           description: OK
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Pulse status
       tags:
@@ -7527,9 +7686,9 @@ paths:
           description: OK
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: List your push subscriptions
       tags:
@@ -7555,9 +7714,9 @@ paths:
           description: Created
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Subscribe a browser to web push
       tags:
@@ -7581,9 +7740,9 @@ paths:
           description: No Content
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Unsubscribe a browser
       tags:
@@ -7604,9 +7763,9 @@ paths:
           description: OK
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Send yourself a test push
       tags:
@@ -7638,9 +7797,9 @@ paths:
           description: No Content
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Delete a reminder
       tags:
@@ -7673,9 +7832,9 @@ paths:
                 type: string
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Get a reminder
       tags:
@@ -7720,9 +7879,9 @@ paths:
                 type: string
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Change a reminder
       tags:
@@ -7768,9 +7927,9 @@ paths:
                 type: string
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Snooze a reminder
       tags:
@@ -7791,9 +7950,9 @@ paths:
           description: OK
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       security: []
       summary: Describe the current caller
@@ -7833,9 +7992,9 @@ paths:
           description: OK
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: List tags
       tags:
@@ -7856,9 +8015,9 @@ paths:
           description: Created
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Create a Telegram link code
       tags:
@@ -7878,9 +8037,9 @@ paths:
           description: OK
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: List your linked Telegram chats
       tags:
@@ -7906,9 +8065,9 @@ paths:
           description: No Content
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Unlink a Telegram chat
       tags:
@@ -7929,9 +8088,9 @@ paths:
           description: OK
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Telegram status
       tags:
@@ -7960,9 +8119,9 @@ paths:
           description: OK
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: List API tokens
       tags:
@@ -7986,9 +8145,9 @@ paths:
           description: Created
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Create an API token
       tags:
@@ -8011,9 +8170,9 @@ paths:
           description: No Content
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Revoke an API token
       tags:
@@ -8037,9 +8196,9 @@ paths:
           description: OK
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Get an API token's metadata
       tags:
@@ -8058,9 +8217,9 @@ paths:
           description: OK
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Empty your trash
       tags:
@@ -8100,9 +8259,9 @@ paths:
           description: OK
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: List the items in your trash
       tags:
@@ -8134,9 +8293,9 @@ paths:
           description: No Content
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Delete a trashed item for good
       tags:
@@ -8156,9 +8315,9 @@ paths:
           description: OK
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: List users
       tags:
@@ -8185,9 +8344,9 @@ paths:
                 type: string
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Create a user
       tags:
@@ -8210,9 +8369,9 @@ paths:
           description: No Content
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Delete a user
       tags:
@@ -8241,9 +8400,9 @@ paths:
                 type: string
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Get a user
       tags:
@@ -8283,9 +8442,9 @@ paths:
                 type: string
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Update a user
       tags:
@@ -8305,9 +8464,9 @@ paths:
           description: OK
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: List view folders
       tags:
@@ -8337,9 +8496,9 @@ paths:
                 type: string
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Create a view folder
       tags:
@@ -8382,9 +8541,9 @@ paths:
           description: OK
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Delete a view folder
       tags:
@@ -8417,9 +8576,9 @@ paths:
                 type: string
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Get a view folder
       tags:
@@ -8464,9 +8623,9 @@ paths:
                 type: string
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Replace a view folder
       tags:
@@ -8496,9 +8655,9 @@ paths:
           description: OK
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: List views
       tags:
@@ -8528,9 +8687,9 @@ paths:
                 type: string
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Create a view
       tags:
@@ -8557,9 +8716,9 @@ paths:
           description: OK
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Arrange folders and views
       tags:
@@ -8586,9 +8745,9 @@ paths:
           description: OK
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Reorder your views
       tags:
@@ -8620,9 +8779,9 @@ paths:
           description: No Content
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Delete a view
       tags:
@@ -8655,9 +8814,9 @@ paths:
                 type: string
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Get a view
       tags:
@@ -8702,9 +8861,9 @@ paths:
                 type: string
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Replace a view
       tags:
@@ -8738,9 +8897,9 @@ paths:
                 type: string
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Reset your layout of a built-in view
       tags:
@@ -8811,9 +8970,9 @@ paths:
           description: OK
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: List webhook deliveries
       tags:
@@ -8847,9 +9006,9 @@ paths:
                 type: string
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Get a webhook delivery
       tags:
@@ -8883,9 +9042,9 @@ paths:
                 type: string
         default:
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: "#/components/schemas/Error"
+                $ref: "#/components/schemas/ProblemError"
           description: Error
       summary: Send a delivery again
       tags:

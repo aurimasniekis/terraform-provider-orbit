@@ -10,6 +10,16 @@ resource "orbit_view" "groceries" {
   options        = jsonencode({ show_done = false })
 }
 
+# A link list: what you add here is a note (kept, never ticked off) and starts
+# with #links, so it matches the filter. Needs Orbit v0.5.0.
+resource "orbit_view" "links" {
+  slug    = "links"
+  name    = "Links"
+  icon    = "link"
+  filter  = "kind == \"note\" && \"links\" in tags"
+  options = jsonencode({ new_items = { kind = "note", text = "#links" } })
+}
+
 # Any Iconify name works too: `set:name`, e.g. `tabler:plane`.
 resource "orbit_view" "trips" {
   slug = "trips"

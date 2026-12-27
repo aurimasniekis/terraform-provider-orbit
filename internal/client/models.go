@@ -430,6 +430,7 @@ type Item struct {
 	ID          string            `json:"id"`
 	OwnerID     string            `json:"owner_id"`
 	Title       string            `json:"title"`
+	Kind        string            `json:"kind"`
 	Status      string            `json:"status"`
 	Labels      map[string]string `json:"labels"`
 	Tags        []string          `json:"tags"`
@@ -444,6 +445,16 @@ type Item struct {
 	UpdatedAt   time.Time         `json:"updated_at"`
 	Revision    int64             `json:"revision"`
 	Links       []ItemLink        `json:"links"`
+	Repeat      *ItemRepeat       `json:"repeat"`
+}
+
+// ItemRepeat is how a repeating item repeats.
+type ItemRepeat struct {
+	Every    int64    `json:"every"`
+	Unit     string   `json:"unit"`
+	Basis    string   `json:"basis"`
+	Weekdays []string `json:"weekdays"`
+	Until    *string  `json:"until"`
 }
 
 // ItemLink is a URL found in an item's title or notes, with its cached preview.

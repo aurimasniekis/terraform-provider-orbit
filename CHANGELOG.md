@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.0 - 2026-12-28
+
+Needs Orbit v0.5.0 for notes and repeating items.
+
+- `orbit_pulse_rule` `fields` accepts `kind` (`task` or `note`) and `repeat` (`{every, unit, basis, weekdays, until}`).
+- The `orbit_items` data source returns `kind` and `repeat` (both null when the server sends none). Filters can use
+  `kind` and `repeats`.
+- `orbit_view.options` needs no new argument: `new_items = { kind, text }` sets what new items in a view start with.
+- Everything else still works with Orbit v0.4.x: the new rule fields are sent only when set.
+- The vendored OpenAPI is synced from Orbit v0.5.0, and the acceptance tests run against it.
+
 ## 0.4.0 - 2026-12-15
 
 Needs Orbit v0.4.0 for `icon_style`.

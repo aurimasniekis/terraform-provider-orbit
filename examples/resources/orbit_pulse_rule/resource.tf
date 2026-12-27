@@ -28,3 +28,26 @@ resource "orbit_pulse_rule" "delivered" {
     triaged = "true"
   }
 }
+
+# A started subscription becomes a task that comes back a month after you
+# finish it. kind and repeat need Orbit v0.5.0.
+resource "orbit_pulse_rule" "renewals" {
+  name    = "Renewals"
+  subject = "evt.shop.subscription.started"
+  fields = {
+    title  = "\"Renew \" + payload.name"
+    due_at = "time + duration(\"720h\")"
+    repeat = "{\"every\": 1, \"unit\": \"month\", \"basis\": \"completion_date\"}"
+  }
+}
+
+# A bookmark becomes a note: it has no checkmark.
+resource "orbit_pulse_rule" "bookmarks" {
+  name    = "Bookmarks"
+  subject = "evt.web.bookmark.added"
+  fields = {
+    title = "payload.url"
+    kind  = "\"note\""
+    tags  = "[\"links\"]"
+  }
+}

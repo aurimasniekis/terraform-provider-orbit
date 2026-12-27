@@ -30,14 +30,15 @@ resource "orbit_pulse_rule" "delivered" {
 }
 
 # A started subscription becomes a task that comes back a month after you
-# finish it. kind and repeat need Orbit v0.5.0.
+# finish it. kind and repeat need Orbit v0.5.0. Leave `until` out when the
+# repeat has no end date: null is not an expression value.
 resource "orbit_pulse_rule" "renewals" {
   name    = "Renewals"
   subject = "evt.shop.subscription.started"
   fields = {
     title  = "\"Renew \" + payload.name"
     due_at = "time + duration(\"720h\")"
-    repeat = "{\"every\": 1, \"unit\": \"month\", \"basis\": \"completion_date\"}"
+    repeat = jsonencode({ every = 1, unit = "month", basis = "completion_date" })
   }
 }
 

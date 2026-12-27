@@ -178,7 +178,9 @@ func (r *ruleResource) Schema(_ context.Context, _ resource.SchemaRequest, resp 
 					"`tags` (list), `mentions` (list), `due_at`, `start_at`, `end_at` (a time), `all_day`, `place`, `repeat` (an object " +
 					"`{every, unit, basis, weekdays, until}`; the item needs a due or start date and must be a task), `visibility`, `triaged`. " +
 					"`kind` and `repeat` need Orbit v0.5.0. A field whose " +
-					"expression yields nil is left unset. Text literals need quotes inside the expression: `\"\\\"Review: \\\" + payload.title\"`."},
+					"expression yields nil is left unset. Only the expression syntax is checked on save: values such as a `kind` other " +
+					"than `task` or `note`, or a repeat with `every` below 1, are checked when an event arrives, and a dry run then reports the " +
+					"item as invalid. Text literals need quotes inside the expression: `\"\\\"Review: \\\" + payload.title\"`."},
 			"owner_id": schema.StringAttribute{Computed: true, PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 				MarkdownDescription: "The user items are created and changed for (the token's user)."},
 			"durable_name": schema.StringAttribute{Computed: true,

@@ -56,12 +56,14 @@ resource "orbit_view" "trips" {
 }
 
 # A built-in view adopted with `terraform import orbit_view.today today`.
-# Its slug never changes; destroying it only removes it from state.
+# Its slug never changes; destroying it only removes it from state. The filter
+# is Orbit v0.5.0's (a note due or starting today shows here too), so it needs
+# Orbit v0.5.0.
 resource "orbit_view" "today" {
   name           = "Today"
   icon           = "sun"
   description    = "Due or starting today, and anything overdue."
-  filter         = "status != \"done\" && status != \"archived\" && (due_at < today() + days(1) || start_at < today() + days(1))"
+  filter         = "status != \"done\" && status != \"archived\" && ((kind == \"task\" && (due_at < today() + days(1) || start_at < today() + days(1))) || (kind == \"note\" && ((due_at >= today() && due_at < today() + days(1)) || (start_at >= today() && start_at < today() + days(1)))))"
   sort_by        = "due_at:asc"
   group_by       = "labels.urgency"
   visible_fields = ["labels", "tags", "due_at", "attachments"]

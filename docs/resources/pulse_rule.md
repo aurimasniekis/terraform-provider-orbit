@@ -45,14 +45,15 @@ resource "orbit_pulse_rule" "delivered" {
 }
 
 # A started subscription becomes a task that comes back a month after you
-# finish it. kind and repeat need Orbit v0.5.0.
+# finish it. kind and repeat need Orbit v0.5.0. Leave `until` out when the
+# repeat has no end date: null is not an expression value.
 resource "orbit_pulse_rule" "renewals" {
   name    = "Renewals"
   subject = "evt.shop.subscription.started"
   fields = {
     title  = "\"Renew \" + payload.name"
     due_at = "time + duration(\"720h\")"
-    repeat = "{\"every\": 1, \"unit\": \"month\", \"basis\": \"completion_date\"}"
+    repeat = jsonencode({ every = 1, unit = "month", basis = "completion_date" })
   }
 }
 
@@ -73,7 +74,7 @@ resource "orbit_pulse_rule" "bookmarks" {
 
 ### Required
 
-- `fields` (Map of String) Item field → expression. Fields: `title`, `body`, `kind` (`task` or `note`), `status`, `labels` (object), `tags` (list), `mentions` (list), `due_at`, `start_at`, `end_at` (a time), `all_day`, `place`, `repeat` (an object `{every, unit, basis, weekdays, until}`; the item needs a due or start date and must be a task), `visibility`, `triaged`. `kind` and `repeat` need Orbit v0.5.0. A field whose expression yields nil is left unset. Text literals need quotes inside the expression: `"\"Review: \" + payload.title"`.
+- `fields` (Map of String) Item field → expression. Fields: `title`, `body`, `kind` (`task` or `note`), `status`, `labels` (object), `tags` (list), `mentions` (list), `due_at`, `start_at`, `end_at` (a time), `all_day`, `place`, `repeat` (an object `{every, unit, basis, weekdays, until}`; the item needs a due or start date and must be a task), `visibility`, `triaged`. `kind` and `repeat` need Orbit v0.5.0. A field whose expression yields nil is left unset. Only the expression syntax is checked on save: values such as a `kind` other than `task` or `note`, or a repeat with `every` below 1, are checked when an event arrives, and a dry run then reports the item as invalid. Text literals need quotes inside the expression: `"\"Review: \" + payload.title"`.
 - `name` (String) Name shown in the app and the event log.
 - `subject` (String) Pulse subject filter, e.g. `evt.github.pr.>`: `*` matches one token and a final `>` one or more. The domain (second token) must be a literal other than `orbit`.
 

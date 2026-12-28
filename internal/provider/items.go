@@ -22,6 +22,7 @@ import (
 type itemDS struct {
 	ID          string            `tfsdk:"id"`
 	Title       string            `tfsdk:"title"`
+	Kind        types.String      `tfsdk:"kind"`
 	Status      string            `tfsdk:"status"`
 	Labels      map[string]string `tfsdk:"labels"`
 	Tags        []string          `tfsdk:"tags"`
@@ -36,6 +37,15 @@ type itemDS struct {
 	CreatedAt   string            `tfsdk:"created_at"`
 	UpdatedAt   string            `tfsdk:"updated_at"`
 	Links       []itemLinkDS      `tfsdk:"links"`
+	Repeat      *itemRepeatDS     `tfsdk:"repeat"`
+}
+
+type itemRepeatDS struct {
+	Every    int64        `tfsdk:"every"`
+	Unit     string       `tfsdk:"unit"`
+	Basis    string       `tfsdk:"basis"`
+	Weekdays []string     `tfsdk:"weekdays"`
+	Until    types.String `tfsdk:"until"`
 }
 
 type itemLinkDS struct {
@@ -79,7 +89,16 @@ func itemDSOf(v *client.Item) itemDS {
 	for _, l := range v.Links {
 		links = append(links, itemLinkDS{URL: l.URL, Title: l.Title, Site: l.Site, Image: l.Image})
 	}
-	return itemDS{Links: links, ID: v.ID, Title: v.Title, Status: v.Status, Labels: labels, Tags: tags, Mentions: mentions,
+	var repeat *itemRepeatDS
+	if r := v.Repeat; r != nil {
+		weekdays := r.Weekdays
+		if weekdays == nil {
+			weekdays = []string{}
+		}
+		repeat = &itemRepeatDS{Every: r.Every, Unit: r.Unit, Basis: r.Basis, Weekdays: weekdays, Until: types.StringPointerValue(r.Until)}
+	}
+	// Orbit before v0.5.0 sends no kind: it is null then.
+	return itemDS{Links: links, Repeat: repeat, ID: v.ID, Title: v.Title, Kind: optString(v.Kind), Status: v.Status, Labels: labels, Tags: tags, Mentions: mentions,
 		DueAt: optTime(v.DueAt), StartAt: optTime(v.StartAt), EndAt: optTime(v.EndAt), CompletedAt: optTime(v.CompletedAt),
 		Visibility: v.Visibility, Source: v.Source, OwnerID: v.OwnerID,
 		CreatedAt: v.CreatedAt.UTC().Format(time.RFC3339), UpdatedAt: v.UpdatedAt.UTC().Format(time.RFC3339)}
@@ -118,8 +137,10 @@ func (d *itemsDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, 
 			"ids":          dschema.ListAttribute{Computed: true, ElementType: types.StringType, MarkdownDescription: "Item ids, in order."},
 			"items": dschema.ListNestedAttribute{Computed: true, MarkdownDescription: "The items, in order.",
 				NestedObject: dschema.NestedAttributeObject{Attributes: map[string]dschema.Attribute{
-					"id":     str("Item id (`itm_…`)."),
-					"title":  str("Title."),
+					"id":    str("Item id (`itm_…`)."),
+					"title": str("Title."),
+					"kind": str("`task`, or `note`: something to keep that is never done, such as a link. Null with Orbit " +
+						"before v0.5.0."),
 					"status": str("`open`, `in_progress`, `done` or `archived`."),
 					"labels": dschema.MapAttribute{Computed: true, ElementType: types.StringType, MarkdownDescription: "Labels (key → value)."},
 					"tags":   dschema.ListAttribute{Computed: true, ElementType: types.StringType, MarkdownDescription: "Tags."},
@@ -134,6 +155,17 @@ func (d *itemsDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, 
 					"owner_id":     str("Owner user id."),
 					"created_at":   str("Creation time (RFC 3339)."),
 					"updated_at":   str("Time of the last change (RFC 3339)."),
+					"repeat": dschema.SingleNestedAttribute{Computed: true,
+						MarkdownDescription: "How the item repeats (finishing it creates the next one), or null when it does not. " +
+							"Needs Orbit v0.5.0.",
+						Attributes: map[string]dschema.Attribute{
+							"every": dschema.Int64Attribute{Computed: true, MarkdownDescription: "Interval, in units."},
+							"unit":  str("`hour`, `day`, `week`, `month` or `year`."),
+							"basis": str("What the next date counts from: `schedule`, `completion_date` or `completion_time`."),
+							"weekdays": dschema.ListAttribute{Computed: true, ElementType: types.StringType,
+								MarkdownDescription: "Days of the week (`mon` to `sun`) of a weekly schedule; empty otherwise."},
+							"until": str("Last date the item may repeat on (`YYYY-MM-DD`), or null."),
+						}},
 					"links": dschema.ListNestedAttribute{Computed: true,
 						MarkdownDescription: "URLs in the title and notes (up to 10) with their cached previews; title, site and image are empty until a preview is cached.",
 						NestedObject: dschema.NestedAttributeObject{Attributes: map[string]dschema.Attribute{

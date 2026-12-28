@@ -412,6 +412,13 @@ components:
             type: string
           maxItems: 20
           type: array
+        kind:
+          description: "task (default), or note: something to keep that is never done, such as a link or a reference."
+          enum:
+            - task
+            - note
+            - ""
+          type: string
         text:
           description: "First line is the title, the rest is Markdown notes. key=value, #tag and @mention tokens become labels, tags and mentions and are removed from the title."
           maxLength: 20000
@@ -588,6 +595,13 @@ components:
         end_at:
           format: date-time
           type: string
+        kind:
+          description: "task (default), or note: something to keep that is never done, such as a link or a reference."
+          enum:
+            - task
+            - note
+            - ""
+          type: string
         labels:
           additionalProperties:
             type: string
@@ -626,6 +640,56 @@ components:
             $ref: "#/components/schemas/ReminderInput"
           maxItems: 20
           type: array
+        repeat:
+          additionalProperties: false
+          description: "Repeats the item: finishing it creates the next one, with the same reminders and files. Needs a due or start date and kind task. Use this instead of creating the same item again."
+          properties:
+            basis:
+              description: "What the next date counts from. schedule (default): the fixed pattern, however late the item is finished. completion_date: the day it is finished, at the item's usual time. completion_time: the exact moment it is finished."
+              enum:
+                - schedule
+                - completion_date
+                - completion_time
+              type: string
+            every:
+              description: Interval, in units.
+              format: int64
+              maximum: 366
+              minimum: 1
+              type: integer
+            unit:
+              description: hour works with basis completion_time only.
+              enum:
+                - hour
+                - day
+                - week
+                - month
+                - year
+              type: string
+            until:
+              description: Last date the item may repeat on, inclusive (YYYY-MM-DD); null for no end.
+              format: date
+              type:
+                - string
+                - "null"
+            weekdays:
+              description: "Days of the week, for unit week with basis schedule only. Empty: the weekday of the item's date."
+              items:
+                enum:
+                  - mon
+                  - tue
+                  - wed
+                  - thu
+                  - fri
+                  - sat
+                  - sun
+                type: string
+              maxItems: 7
+              type: array
+          required:
+            - every
+            - unit
+          type: object
         sort_key:
           maxLength: 64
           type: string
@@ -1425,6 +1489,12 @@ components:
             - "null"
         id:
           type: string
+        kind:
+          description: "task, or note: something to keep that is never done."
+          enum:
+            - task
+            - note
+          type: string
         labels:
           additionalProperties:
             type: string
@@ -1438,6 +1508,17 @@ components:
           items:
             type: string
           type: array
+        next_due_at:
+          description: "The next item's due date (or start). While this item is open: the date the next one gets if it is finished now, for basis schedule only; null when it is the last one."
+          format: date-time
+          type:
+            - string
+            - "null"
+        next_item_id:
+          description: The item created when this one was finished or skipped, when you can see it and it is not in the trash.
+          type:
+            - string
+            - "null"
         owner_id:
           type: string
         place:
@@ -1463,6 +1544,11 @@ components:
           type:
             - object
             - "null"
+        previous_item_id:
+          description: The item before this one in its repeating series, when you can see it and it is not in the trash.
+          type:
+            - string
+            - "null"
         purge_at:
           description: When a trashed item is deleted for good (trash.retention after trashed_at).
           format: date-time
@@ -1472,6 +1558,58 @@ components:
           items:
             $ref: "#/components/schemas/Reminder"
           type: array
+        repeat:
+          additionalProperties: false
+          description: How the item repeats; null when it does not. Finishing the item creates the next one.
+          properties:
+            basis:
+              description: "What the next date counts from. schedule (default): the fixed pattern, however late the item is finished. completion_date: the day it is finished, at the item's usual time. completion_time: the exact moment it is finished."
+              enum:
+                - schedule
+                - completion_date
+                - completion_time
+              type: string
+            every:
+              description: Interval, in units.
+              format: int64
+              maximum: 366
+              minimum: 1
+              type: integer
+            unit:
+              description: hour works with basis completion_time only.
+              enum:
+                - hour
+                - day
+                - week
+                - month
+                - year
+              type: string
+            until:
+              description: Last date the item may repeat on, inclusive (YYYY-MM-DD); null for no end.
+              format: date
+              type:
+                - string
+                - "null"
+            weekdays:
+              description: "Days of the week, for unit week with basis schedule only. Empty: the weekday of the item's date."
+              items:
+                enum:
+                  - mon
+                  - tue
+                  - wed
+                  - thu
+                  - fri
+                  - sat
+                  - sun
+                type: string
+              maxItems: 7
+              type: array
+          required:
+            - every
+            - unit
+          type:
+            - object
+            - "null"
         revision:
           format: int64
           type: integer
@@ -1538,6 +1676,7 @@ components:
         - owner_id
         - title
         - body_md
+        - kind
         - status
         - labels
         - tags
@@ -1558,6 +1697,10 @@ components:
         - calendar
         - links
         - trashed_at
+        - repeat
+        - previous_item_id
+        - next_item_id
+        - next_due_at
         - created_at
         - updated_at
         - revision
@@ -1597,6 +1740,11 @@ components:
         id:
           description: The updated item (update_item).
           type: string
+        kind:
+          enum:
+            - task
+            - note
+          type: string
         labels:
           additionalProperties:
             type: string
@@ -1625,6 +1773,58 @@ components:
             name:
               maxLength: 200
               type: string
+          type:
+            - object
+            - "null"
+        repeat:
+          additionalProperties: false
+          description: How the item repeats; null when it does not. Finishing the item creates the next one.
+          properties:
+            basis:
+              description: "What the next date counts from. schedule (default): the fixed pattern, however late the item is finished. completion_date: the day it is finished, at the item's usual time. completion_time: the exact moment it is finished."
+              enum:
+                - schedule
+                - completion_date
+                - completion_time
+              type: string
+            every:
+              description: Interval, in units.
+              format: int64
+              maximum: 366
+              minimum: 1
+              type: integer
+            unit:
+              description: hour works with basis completion_time only.
+              enum:
+                - hour
+                - day
+                - week
+                - month
+                - year
+              type: string
+            until:
+              description: Last date the item may repeat on, inclusive (YYYY-MM-DD); null for no end.
+              format: date
+              type:
+                - string
+                - "null"
+            weekdays:
+              description: "Days of the week, for unit week with basis schedule only. Empty: the weekday of the item's date."
+              items:
+                enum:
+                  - mon
+                  - tue
+                  - wed
+                  - thu
+                  - fri
+                  - sat
+                  - sun
+                type: string
+              maxItems: 7
+              type: array
+          required:
+            - every
+            - unit
           type:
             - object
             - "null"
@@ -1657,6 +1857,7 @@ components:
       required:
         - title
         - body_md
+        - kind
         - status
         - labels
         - tags
@@ -1666,6 +1867,7 @@ components:
         - end_at
         - all_day
         - place
+        - repeat
         - visibility
         - triaged
         - source
@@ -2751,6 +2953,12 @@ components:
           type:
             - string
             - "null"
+        kind:
+          description: Turns a task into a note or back. A task that is in_progress or done becomes an open note.
+          enum:
+            - task
+            - note
+          type: string
         labels:
           additionalProperties:
             type: string
@@ -2796,6 +3004,58 @@ components:
             type: string
           maxItems: 50
           type: array
+        repeat:
+          additionalProperties: false
+          description: Sets how the item repeats, counted from its current date; null stops it.
+          properties:
+            basis:
+              description: "What the next date counts from. schedule (default): the fixed pattern, however late the item is finished. completion_date: the day it is finished, at the item's usual time. completion_time: the exact moment it is finished."
+              enum:
+                - schedule
+                - completion_date
+                - completion_time
+              type: string
+            every:
+              description: Interval, in units.
+              format: int64
+              maximum: 366
+              minimum: 1
+              type: integer
+            unit:
+              description: hour works with basis completion_time only.
+              enum:
+                - hour
+                - day
+                - week
+                - month
+                - year
+              type: string
+            until:
+              description: Last date the item may repeat on, inclusive (YYYY-MM-DD); null for no end.
+              format: date
+              type:
+                - string
+                - "null"
+            weekdays:
+              description: "Days of the week, for unit week with basis schedule only. Empty: the weekday of the item's date."
+              items:
+                enum:
+                  - mon
+                  - tue
+                  - wed
+                  - thu
+                  - fri
+                  - sat
+                  - sun
+                type: string
+              maxItems: 7
+              type: array
+          required:
+            - every
+            - unit
+          type:
+            - object
+            - "null"
         set_labels:
           additionalProperties:
             type: string
@@ -2815,7 +3075,7 @@ components:
             - string
             - "null"
         status:
-          description: done sets completed_at; leaving done clears it.
+          description: done sets completed_at; leaving done clears it. A note is only open or archived.
           enum:
             - open
             - in_progress
@@ -3676,7 +3936,7 @@ components:
         fields:
           additionalProperties:
             type: string
-          description: "Item field -> expression: title, body, status, labels (map), tags (list), mentions (list), due_at, start_at, end_at (time, RFC 3339 or unix), all_day, place (text or {name, address, lat, lng}), visibility, triaged."
+          description: "Item field -> expression: title, body, kind (task or note), status, labels (map), tags (list), mentions (list), due_at, start_at, end_at (time, RFC 3339 or unix), all_day, place (text or {name, address, lat, lng}), repeat ({every, unit, basis, weekdays, until}), visibility, triaged."
           type: object
         name:
           maxLength: 100
@@ -5436,7 +5696,7 @@ paths:
       x-permission: items.write
   /filters/validate:
     post:
-      description: "Reports whether a filter is valid and, if not, what is wrong and where. Nothing is saved. Filter expression (expr-lang syntax translated to SQL). Fields: title, body, status (open|in_progress|done|archived), source (user|mcp|pulse|telegram|api), visibility (private|household), owner, created_at, updated_at, due_at, start_at, end_at, completed_at, triaged_at, labels.<key>, tags and mentions (use \"x\" in tags), has_attachments, has_place, has_reminders, all_day. Operators: == != < <= > >= && || ! in, not in, contains, startsWith, endsWith, nil. Functions: now(), today(), me(), minutes(n), hours(n), days(n), weeks(n); dates compare with RFC 3339 or YYYY-MM-DD strings. Example: status != \"done\" && labels.project == \"home\" && due_at < today() + days(7)."
+      description: "Reports whether a filter is valid and, if not, what is wrong and where. Nothing is saved. Filter expression (expr-lang syntax translated to SQL). Fields: title, body, kind (task|note), status (open|in_progress|done|archived), source (user|mcp|pulse|telegram|api), visibility (private|household), owner, created_at, updated_at, due_at, start_at, end_at, completed_at, triaged_at, labels.<key>, tags and mentions (use \"x\" in tags), has_attachments, has_place, has_reminders, all_day, repeats. Operators: == != < <= > >= && || ! in, not in, contains, startsWith, endsWith, nil. Functions: now(), today(), me(), minutes(n), hours(n), days(n), weeks(n); dates compare with RFC 3339 or YYYY-MM-DD strings. Example: status != \"done\" && labels.project == \"home\" && due_at < today() + days(7)."
       operationId: validate-filter
       requestBody:
         content:
@@ -5488,7 +5748,7 @@ paths:
       x-permission: settings.read
   /items:
     get:
-      description: "Searches the items you can see (yours and household items). Combine filter, q (full-text), view (or folder: every view in a view folder) and near; results are paged with cursor/next_cursor. Use view=inbox for untriaged items, view=today for what is due or overdue. Filter expression (expr-lang syntax translated to SQL). Fields: title, body, status (open|in_progress|done|archived), source (user|mcp|pulse|telegram|api), visibility (private|household), owner, created_at, updated_at, due_at, start_at, end_at, completed_at, triaged_at, labels.<key>, tags and mentions (use \"x\" in tags), has_attachments, has_place, has_reminders, all_day. Operators: == != < <= > >= && || ! in, not in, contains, startsWith, endsWith, nil. Functions: now(), today(), me(), minutes(n), hours(n), days(n), weeks(n); dates compare with RFC 3339 or YYYY-MM-DD strings. Example: status != \"done\" && labels.project == \"home\" && due_at < today() + days(7)."
+      description: "Searches the items you can see (yours and household items). Combine filter, q (full-text), view (or folder: every view in a view folder) and near; results are paged with cursor/next_cursor. Use view=inbox for untriaged items, view=today for what is due or overdue. Filter expression (expr-lang syntax translated to SQL). Fields: title, body, kind (task|note), status (open|in_progress|done|archived), source (user|mcp|pulse|telegram|api), visibility (private|household), owner, created_at, updated_at, due_at, start_at, end_at, completed_at, triaged_at, labels.<key>, tags and mentions (use \"x\" in tags), has_attachments, has_place, has_reminders, all_day, repeats. Operators: == != < <= > >= && || ! in, not in, contains, startsWith, endsWith, nil. Functions: now(), today(), me(), minutes(n), hours(n), days(n), weeks(n); dates compare with RFC 3339 or YYYY-MM-DD strings. Example: status != \"done\" && labels.project == \"home\" && due_at < today() + days(7)."
       operationId: list-items
       parameters:
         - description: Opaque cursor from a previous page's next_cursor.
@@ -5578,7 +5838,7 @@ paths:
       x-mcp-tool: find_items
       x-permission: items.read
     post:
-      description: "Creates a task, note, reminder, idea or link with structured fields. Prefer capture for free text. Items created through MCP or the API land in the Inbox (untriaged); browser-created items are triaged. Labels are key=value custom fields (new keys are created automatically; read orbit://label-keys for existing keys and values). attachment_ids links files uploaded earlier with attach. Send an Idempotency-Key header (MCP: idempotency_key) to make retries safe: the same key from the same user or token within 24 hours returns the item it created (200 with Idempotent-Replayed: true) instead of a new one (201); the same key with a different request is 409 idempotency_key_reused."
+      description: "Creates a task, note, reminder, idea or link with structured fields. For something that comes back, set repeat once instead of creating it again each time. Prefer capture for free text. Items created through MCP or the API land in the Inbox (untriaged); browser-created items are triaged. Labels are key=value custom fields (new keys are created automatically; read orbit://label-keys for existing keys and values). attachment_ids links files uploaded earlier with attach. Send an Idempotency-Key header (MCP: idempotency_key) to make retries safe: the same key from the same user or token within 24 hours returns the item it created (200 with Idempotent-Replayed: true) instead of a new one (201); the same key with a different request is 409 idempotency_key_reused."
       operationId: create-item
       parameters:
         - description: Client-chosen key (1-255 printable ASCII characters) that makes this create idempotent for 24 hours.
@@ -5765,7 +6025,7 @@ paths:
       x-mcp-tool: get_item
       x-permission: items.read
     patch:
-      description: Changes only the fields you send. labels/tags/mentions replace the whole set; set_labels/unset_labels and add_tags/remove_tags change parts. Send null for due_at, start_at, end_at or place to clear it. status done completes the item. Send the revision as If-Match, quoted or not (r3 or "r3"), or * to overwrite.
+      description: Changes only the fields you send. labels/tags/mentions replace the whole set; set_labels/unset_labels and add_tags/remove_tags change parts. Send null for due_at, start_at, end_at, place or repeat to clear it. status done completes the item (and creates the next one of a repeating item). Send the revision as If-Match, quoted or not (r3 or "r3"), or * to overwrite.
       operationId: update-item
       parameters:
         - description: Item id (itm_…).
@@ -5903,7 +6163,7 @@ paths:
       x-permission: items.write
   /items/{id}/complete:
     post:
-      description: Sets status to done and records completed_at. Same as update-item with status done.
+      description: "Sets status to done and records completed_at. Same as update-item with status done. A repeating item stays in the history as done and the next one is created: next_item_id and next_due_at name it. To move on without doing it, use skip-item."
       operationId: complete-item
       parameters:
         - description: Item id (itm_…).
@@ -6018,7 +6278,7 @@ paths:
       x-permission: items.write
   /items/{id}/reopen:
     post:
-      description: Sets status back to open and clears completed_at; reminders that have not fired are re-armed (same as update-item with status open). An open or in-progress item is returned unchanged.
+      description: "Sets status back to open and clears completed_at; reminders that have not fired are re-armed (same as update-item with status open). An open or in-progress item is returned unchanged. For a repeating item this undoes finishing or skipping: the next item is deleted if nobody has changed it; otherwise it stays and the reopened item no longer repeats."
       operationId: reopen-item
       parameters:
         - description: Item id (itm_…).
@@ -6099,6 +6359,48 @@ paths:
         - Trash
       x-mcp-class: write
       x-mcp-tool: restore_item
+      x-permission: items.write
+  /items/{id}/skip:
+    post:
+      description: "Moves a repeating item on without doing it: the item is archived, not done, and the next one is created (next_item_id, next_due_at). reopen-item undoes it. An item that does not repeat, or is already done or archived, is 409."
+      operationId: skip-item
+      parameters:
+        - description: Item id (itm_…).
+          in: path
+          name: id
+          required: true
+          schema:
+            description: Item id (itm_…).
+            maxLength: 64
+            type: string
+        - description: Revision being changed, with or without quotes (r3 or "r3"; weak W/ tags are accepted). Required for updates; * skips the check.
+          in: header
+          name: If-Match
+          schema:
+            description: Revision being changed, with or without quotes (r3 or "r3"; weak W/ tags are accepted). Required for updates; * skips the check.
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Item"
+          description: OK
+          headers:
+            ETag:
+              schema:
+                type: string
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemError"
+          description: Error
+      summary: Skip this time of a repeating item
+      tags:
+        - Items
+      x-mcp-class: write
+      x-mcp-tool: skip_item
       x-permission: items.write
   /items/{id}/snooze:
     post:

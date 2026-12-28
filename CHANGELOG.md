@@ -9,8 +9,8 @@ Works with Orbit 0.5.0 and 0.6.0; install it before upgrading Orbit to 0.6.0.
 - A field error without a name no longer shows as `: message`, and one without a message shows the general message
   instead of an empty one.
 - A field error that has only a location (no field name or message) is kept and shown by its location.
-- The vendored OpenAPI is synced from Orbit 0.6.0: it describes problem documents. The acceptance tests run against Orbit
-  0.6.0 and against Orbit v0.5.0.
+- The vendored OpenAPI is synced from the development branch of Orbit 0.6.0: it describes problem documents. The acceptance
+  tests run against that branch and against Orbit v0.5.0.
 
 ## 0.5.0 - 2026-12-28
 

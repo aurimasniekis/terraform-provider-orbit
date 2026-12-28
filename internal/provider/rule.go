@@ -30,8 +30,8 @@ import (
 var (
 	ruleActions    = []string{"create_item", "update_item"}
 	ruleTargetBy   = []string{"item_id", "source_event_id", "label"}
-	ruleFieldNames = []string{"title", "body", "status", "labels", "tags", "mentions", "due_at", "start_at", "end_at", "all_day", "place",
-		"visibility", "triaged"}
+	ruleFieldNames = []string{"title", "body", "kind", "status", "labels", "tags", "mentions", "due_at", "start_at", "end_at", "all_day",
+		"place", "repeat", "visibility", "triaged"}
 )
 
 var ruleTargetType = types.ObjectType{AttrTypes: map[string]attr.Type{
@@ -174,9 +174,13 @@ func (r *ruleResource) Schema(_ context.Context, _ resource.SchemaRequest, resp 
 					mapvalidator.KeysAre(stringvalidator.OneOf(ruleFieldNames...)),
 					mapvalidator.ValueStringsAre(stringvalidator.LengthBetween(1, 4096)),
 				},
-				MarkdownDescription: "Item field → expression. Fields: `title`, `body`, `status`, `labels` (object), `tags` (list), " +
-					"`mentions` (list), `due_at`, `start_at`, `end_at` (a time), `all_day`, `place`, `visibility`, `triaged`. A field whose " +
-					"expression yields nil is left unset. Text literals need quotes inside the expression: `\"\\\"Review: \\\" + payload.title\"`."},
+				MarkdownDescription: "Item field → expression. Fields: `title`, `body`, `kind` (`task` or `note`), `status`, `labels` (object), " +
+					"`tags` (list), `mentions` (list), `due_at`, `start_at`, `end_at` (a time), `all_day`, `place`, `repeat` (an object " +
+					"`{every, unit, basis, weekdays, until}`; the item needs a due or start date and must be a task), `visibility`, `triaged`. " +
+					"`kind` and `repeat` need Orbit v0.5.0. A field whose " +
+					"expression yields nil is left unset. Only the expression syntax is checked on save: values such as a `kind` other " +
+					"than `task` or `note`, or a repeat with `every` below 1, are checked when an event arrives, and a dry run then reports the " +
+					"item as invalid. Text literals need quotes inside the expression: `\"\\\"Review: \\\" + payload.title\"`."},
 			"owner_id": schema.StringAttribute{Computed: true, PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 				MarkdownDescription: "The user items are created and changed for (the token's user)."},
 			"durable_name": schema.StringAttribute{Computed: true,

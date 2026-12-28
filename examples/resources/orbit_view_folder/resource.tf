@@ -1,3 +1,8 @@
+# The token's own person: Orbit refuses to share a folder with the token's own user, so it is left out.
+data "orbit_person" "me" {
+  handle = "me"
+}
+
 data "orbit_people" "humans" {
   kind = "human"
 }
@@ -7,7 +12,7 @@ resource "orbit_view_folder" "home" {
   name        = "Home"
   icon        = "home"
   description = "Views for the household"
-  shared_with = [for p in data.orbit_people.humans.people : p.user_id if p.user_id != ""]
+  shared_with = [for p in data.orbit_people.humans.people : p.user_id if p.user_id != "" && p.user_id != data.orbit_person.me.user_id]
 }
 
 # A subfolder: it and everything in it is shared with the same people.

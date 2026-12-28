@@ -50,7 +50,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: aurimasniekis/go-orbit
-          ref: 896c736397e361e781cbe2f4ffcc3356ab685276
+          ref: a0e7fcfcd7e30b311e880bf9519437f75ff8ac7f
           path: orbit
           persist-credentials: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -75,9 +75,9 @@ jobs:
     runs-on: ubuntu-24.04
     needs: unit
     env:
-      ORBIT_VERSION: "0.4.1"
-      # sha256 of orbit_0.4.1_linux_amd64.tar.gz; change it with ORBIT_VERSION.
-      ORBIT_SHA256: b41769392ecfaa0462cf95aecf7f9642705455f73e215672e9bfa4af4ba1529a
+      ORBIT_VERSION: "0.5.0"
+      # sha256 of orbit_0.5.0_linux_amd64.tar.gz; change it with ORBIT_VERSION.
+      ORBIT_SHA256: 2d9d76e8053b3562de5752ed23048b3472fea378b15d019fe833cfa321e9a660
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

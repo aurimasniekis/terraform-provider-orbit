@@ -8,7 +8,23 @@
   instead of an empty one.
 - A field error that has only a location (no field name or message) is kept and shown by its location.
 - The vendored OpenAPI is synced from Orbit's unreleased development branch: it describes problem documents and upload
-  links. The acceptance tests run against that branch and against Orbit v0.4.1.
+  links. The acceptance tests run against that branch and against Orbit v0.5.0.
+
+## 0.5.0 - 2026-12-28
+
+Needs Orbit v0.5.0 for notes and repeating items.
+
+- Upgrade note: Orbit v0.5.0 changes the built-in `today` and `anytime` filters while they still have their original text. If you manage either view with `orbit_view`, copy the new filter into your configuration after upgrading Orbit and before the next apply. Otherwise the plan restores the old filter, which shows overdue notes in Today and notes in Anytime. The new filters are:
+  - `today`: `status != "done" && status != "archived" && ((kind == "task" && (due_at < today() + days(1) || start_at < today() + days(1))) || (kind == "note" && ((due_at >= today() && due_at < today() + days(1)) || (start_at >= today() && start_at < today() + days(1)))))`
+  - `anytime`: `due_at == nil && start_at == nil && triaged_at != nil && status != "done" && status != "archived" && kind == "task"`
+
+  With both new filters in the configuration, no resource changes are planned. Do not remove `filter` instead: an empty filter matches every item.
+- `orbit_pulse_rule` `fields` accepts `kind` (`task` or `note`) and `repeat` (`{every, unit, basis, weekdays, until}`).
+- The `orbit_items` data source returns `kind` and `repeat` (both null when the server sends none). Filters can use
+  `kind` and `repeats`.
+- `orbit_view.options` needs no new argument: `new_items = { kind, text }` sets what new items in a view start with.
+- Everything else still works with Orbit v0.4.x: the new rule fields are sent only when set.
+- The vendored OpenAPI is synced from Orbit v0.5.0, and the acceptance tests run against it.
 
 ## 0.4.0 - 2026-12-15
 
